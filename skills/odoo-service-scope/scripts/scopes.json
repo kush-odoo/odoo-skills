@@ -1,0 +1,19 @@
+{
+ "_note": "Sub-scope -> modules. Single source of truth for every script. Modules missing on a branch are skipped and reported.",
+ "planning": ["planning", "planning_attendance", "planning_hr_skills", "whatsapp_planning", "sale_planning", "sale_project_forecast",
+  "project_timesheet_forecast_sale", "planning_sale_subscription", "sale_renting_planning", "pos_sale_planning"],
+ "field-service": ["planning_field_service", "planning_field_service_hr_attendance", "planning_field_service_repair",
+  "planning_field_service_sale_stock", "planning_field_service_sale_subscription", "planning_field_service_sale_timesheet",
+  "planning_field_service_sale_timesheet_barcodes", "planning_field_service_sale_worksheet", "planning_field_service_sms",
+  "planning_field_service_stock", "planning_field_service_stock_subscription", "planning_field_service_worksheet",
+  "helpdesk_planning_field_service", "helpdesk_planning_field_service_sale_timesheet", "project_timesheet_forecast_field_service_sale"],
+ "helpdesk": ["helpdesk", "helpdesk_sms", "helpdesk_holidays", "crm_helpdesk", "spreadsheet_dashboard_helpdesk", "website_helpdesk",
+  "website_helpdesk_livechat", "website_helpdesk_slides", "website_helpdesk_slides_forum", "website_helpdesk_sale_loyalty",
+  "helpdesk_sale", "helpdesk_account", "helpdesk_stock", "helpdesk_stock_account", "helpdesk_repair", "helpdesk_sale_loyalty"],
+ "timesheet": ["timesheet_grid", "timesheet_grid_calendar", "timesheet_grid_hr_attendance", "sale_timesheet_enterprise",
+  "sale_timesheet_enterprise_holidays", "spreadsheet_dashboard_sale_timesheet_enterprise", "sale_subscription_timesheet",
+  "helpdesk_timesheet", "helpdesk_timesheet_calendar", "helpdesk_sale_timesheet"],
+ "project": ["project_enterprise", "project_enterprise_hr_skills", "project_enterprise_hr_todo", "project_holidays", "project_helpdesk",
+  "project_account_asset", "project_account_budget", "project_hr_payroll_account", "project_mrp_workorder_account",
+  "project_sale_subscription", "sale_renting_project", "website_appointment_sale_project"]
+}
