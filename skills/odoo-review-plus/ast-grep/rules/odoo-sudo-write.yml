@@ -1,0 +1,9 @@
+id: odoo-sudo-write
+language: python
+severity: warning
+message: sudo() chained into $METHOD; check that the caller is allowed to do this and the values are not user-controlled
+rule:
+  pattern: $R.sudo($$$).$METHOD($$$)
+constraints:
+  METHOD:
+    regex: ^(write|create|unlink)$

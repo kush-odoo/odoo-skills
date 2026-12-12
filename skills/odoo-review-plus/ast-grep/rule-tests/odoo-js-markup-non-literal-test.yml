@@ -1,0 +1,13 @@
+id: odoo-js-markup-non-literal
+valid:
+  - |
+    const a = markup("<br/>");
+  - |
+    const b = markup(`<b>static</b>`);
+  - |
+    const e = markup(_t("<b>Log internal notes</b>"));
+invalid:
+  - |
+    const c = markup(props.html);
+  - |
+    const d = markup(`<b>${name}</b>`);

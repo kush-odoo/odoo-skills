@@ -1,0 +1,32 @@
+id: odoo-sql-injection
+language: python
+severity: error
+message: cr.execute() built with %, .format() or an f-string; pass parameters (or SQL(...)) instead
+note: |
+  Only the query written inline is seen: `query = "..." % x; cr.execute(query)` is missed,
+  so grep the variable when a hit is close. `%` with only literals/identifiers from code
+  (table names from _table) can be fine; user input never is.
+rule:
+  kind: call
+  all:
+    - has:
+        field: function
+        kind: attribute
+        has:
+          field: attribute
+          regex: ^execute$
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any:
+            - pattern: $S % $A
+            - all:
+                - pattern: $S.format($$$)
+                # psycopg2 sql.SQL("...{}").format(sql.Identifier(x)) quotes identifiers: safe
+                - not:
+                    regex: ^(psql|sql|psycopg2\.sql)\.SQL\(
+
+            - kind: string
+              has:
+                kind: interpolation

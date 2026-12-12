@@ -1,0 +1,15 @@
+id: odoo-sudo-write
+valid:
+  - |
+    self.sudo().read(["name"])
+  - |
+    self.env["res.partner"].sudo().search([])
+  - |
+    record.write({"a": 1})
+invalid:
+  - |
+    self.sudo().write({"state": "done"})
+  - |
+    self.env["res.partner"].sudo().create(vals)
+  - |
+    order.sudo(user).unlink()

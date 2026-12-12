@@ -1,0 +1,27 @@
+id: odoo-markup-non-literal
+language: python
+severity: warning
+message: Markup() on a non-literal marks it safe without escaping (XSS); build with Markup("...%s") % value or escape first
+note: |
+  Markup(already_sanitized), Markup(rendered_qweb) or Markup(etree.tostring(...)) of a
+  parsed tree is usually fine; Markup(user_text) or Markup(f"...{value}...") is the bug.
+  Literals, implicit literal concatenation and translated literals (_("<p>..</p>")) are skipped.
+rule:
+  any:
+    - pattern: Markup($A)
+    - pattern: markupsafe.Markup($A)
+constraints:
+  A:
+    all:
+      - any:
+          - not:
+              any:
+                - kind: string
+                - kind: concatenated_string
+          - has:
+              kind: interpolation
+              stopBy: end
+      - not:
+          pattern: _($$$)
+      - not:
+          pattern: $E._($$$)

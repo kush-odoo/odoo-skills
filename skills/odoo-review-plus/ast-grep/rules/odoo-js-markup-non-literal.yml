@@ -1,0 +1,22 @@
+id: odoo-js-markup-non-literal
+language: javascript
+severity: warning
+message: markup() on a non-literal marks it safe without escaping (XSS); escape the value or build the HTML from a literal
+note: |
+  markup(alreadyMarkup) or markup(renderedTemplate) is fine; markup(userText) or a template
+  with ${...} is the bug. Translated literals (markup(_t("<b>..</b>"))) are skipped.
+rule:
+  pattern: markup($A)
+constraints:
+  A:
+    all:
+      - not:
+          pattern: _t($$$)
+      - any:
+          - not:
+              any:
+                - kind: string
+                - kind: template_string
+          - has:
+              kind: template_substitution
+              stopBy: end

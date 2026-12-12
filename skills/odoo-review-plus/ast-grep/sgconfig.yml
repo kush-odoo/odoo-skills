@@ -1,0 +1,9 @@
+# Structural rules for Odoo code. Run from anywhere with:
+#   ast-grep scan -c <this folder>/sgconfig.yml <path>
+# One rule:   ... scan -c <sgconfig> --filter odoo-sudo-write <path>
+# Self-test:  ... test -c <sgconfig>
+# Every hit is a candidate to read, never a finding by itself. Never call `sg` (on Linux it is newgrp).
+ruleDirs:
+  - rules
+testConfigs:
+  - testDir: rule-tests

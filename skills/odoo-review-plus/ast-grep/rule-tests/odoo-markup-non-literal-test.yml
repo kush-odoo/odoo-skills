@@ -1,0 +1,26 @@
+id: odoo-markup-non-literal
+valid:
+  - |
+    Markup("<b>%s</b>") % name
+  - |
+    Markup("<br/>")
+  - |
+    markupsafe.Markup("<p/>")
+  - |
+    Markup(_("<p>Attached files: </p>"))
+  - |
+    Markup(self.env._("<b>%s</b>")) % name
+  - |
+    Markup(
+        "<div>"
+        "<span>%s</span></div>"
+    ) % msg
+invalid:
+  - |
+    Markup(description)
+  - |
+    Markup(f"<b>{name}</b>")
+  - |
+    markupsafe.Markup(record.body)
+  - |
+    Markup("<b>" f"{name}" "</b>")

@@ -1,0 +1,10 @@
+id: odoo-js-patch
+language: javascript
+severity: hint
+message: patch() of $TARGET; list its members and check each is still reached (dead-code review)
+note: Inventory rule for odoo-code-cleanup, not a defect. `--json` gives the object literal of each patch.
+rule:
+  pattern: patch($TARGET, $OBJ)
+constraints:
+  OBJ:
+    kind: object

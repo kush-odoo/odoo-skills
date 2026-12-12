@@ -1,0 +1,133 @@
+---
+name: odoo-review-plus
+description: >-
+  Senior-developer review on top of odoo-review, and handling of PR review
+  comments. Senior mode: is the change hacky or overkill, can it be shorter or
+  DRYer, does it reuse existing fields and helpers, keep behaviour, belong in
+  this task or a new one, need separate commits, forward-port cleanly, and
+  are the tests and docstrings lean. PR-feedback mode: fetch the comments of
+  an Odoo pull request, decide per comment to fix, counter with evidence or
+  answer, draft the replies and apply agreed fixes. Use when the user asks for
+  a senior or techno-functional review, whether something is hacky, overkill,
+  DRY or a good approach, or shares PR review comments to check, answer or
+  counter.
+---
+
+# Odoo review plus
+
+`odoo-review` checks the house rules file by file. This skill asks the
+questions a senior reviewer asks about the *design*. Run `odoo-review`
+first when the change is not yet reviewed, then this.
+
+## Senior mode
+
+Review the diff (`git diff origin/<target>...HEAD`, both repos when the
+task spans community and enterprise) as the senior who must approve it.
+An earlier "LGTM" from someone else does not lower the bar.
+For work in progress, also read uncommitted and untracked files
+(`git status --short`): a new test or model file is invisible to the
+branch diff.
+For shapes grep cannot see (an ORM call in a loop, an override without
+`super()`, sudo into write, SQL built with `%`), run the ast-grep rules on
+the changed files (`ast-grep/README.md` in this skill) and read
+each hit; a hit is a lead, not a finding.
+
+Ask of each change:
+
+1. **Simplest correct version?** Fewer lines, one code path, no
+   speculative generality. A one-off helper, a flag nobody sets or a loop
+   that the ORM does in one call is a finding. Shorter is not the goal on
+   its own: keep a well-named helper used in several places, and do not
+   merge unrelated methods to save lines. Helpers, fields or `patch()`
+   members the change leaves unused: list them with `odoo-code-cleanup` and
+   ask before removing.
+2. **Hacky or overkill?** Hidden assumptions (`records[:1]`,
+   `ids[0]` when several can exist: show a case where they do), filtering
+   that a domain or `filtered_domain` already does, recomputing a value a
+   stored field already holds (a stored `<field>` read back through a
+   compute), extra
+   `depends` paths that trigger needless recomputes, `sudo()` to dodge a
+   rule instead of fixing access. Odoo sharp edges too: a domain built
+   conditionally that can end up `[]` (matches every record); `0`/`0.0`
+   read as `False` (`if record.<numeric_field>:`); `get_param()` returns strings, so
+   `'False'` is truthy; `except Exception: pass` or a bare `return False`
+   that hides a failed check.
+3. **Reuse and placement.** An existing field, compute, helper, mixin or
+   override point in the same or a parent module that does this already
+   (`git grep`; on a wide search, ask a fast read-only subagent for
+   file:line candidates, and judge them here).
+   Logic belongs in the module that owns the concept: a
+   `<module_a>` branch inside a `<module_b>` method (`if record.<module_a_field>:`),
+   a `self._name == '...'` test in a generic method, or a context flag bolted
+   onto an unrelated flow belongs in an override in the bridge module
+   (`<module_a>_<module_b>`).
+4. **Behaviour.** What changes for existing records, other entry points
+   (create, write, import, copy, onchange, RPC) and other companies. A
+   refactor must not change behaviour: say how that was checked. A
+   refactor that needs an existing test changed is a behaviour change.
+   Before proposing to remove or rewrite an existing line, read its history
+   (`git log -L <a>,<b>:<file>`, `git blame`): a guard like
+   `if not self: return` or `with_context(active_test=False)` is often a
+   past fix, and undoing it reintroduces that bug: name the commit.
+5. **Spec and scope.** Read the task (odoo.com task, PR description, the
+   spec brief) and list what it asks that the diff misses or only half
+   does; report these apart from the code findings. Then: does everything
+   in the diff belong in this task? A real but separate problem is
+   a new task; a refactor or improvement next to a fix is a separate
+   commit ([REF]/[IMP]), so it can be reviewed and reverted alone.
+6. **Forward-port.** On a stable branch: no stored field or signature
+   change, and the touched code exists on the next branches. On master, a
+   renamed or removed field, model, xmlid or selection value, or a stored
+   compute whose result changes, needs a script in the `upgrade` repo
+   (`migrations/<module>/<version>/pre-*.py` or `post-*.py`): flag it when
+   it is missing.
+7. **Tests.** One regression test that fails without the fix; merge tests
+   that check the same thing; drop tests that only re-test the framework
+   (markup rendering, ORM basics). Prove the regression test bites with the
+   revert check of `odoo-senior-dev` §2.3 rather than by reading it; a test
+   that stays green is a finding (name the missing assertion). Check the
+   Runbot builds of both repos.
+8. **Comments and docstrings.** Short and human; say why, not what.
+
+Output: numbered findings, most important first. Each one: the
+`file:line`, the problem in one or two lines, the proposed change as a
+small before/after, and the concrete case it protects against. Mark each
+**blocking** (wrong behaviour, data loss, access, stable-policy break),
+**should** (design, reuse, tests) or **nit** (optional; never block on
+taste), and **confirmed** or **needs verification** after the
+false-positive check of `odoo-senior-dev` §4. Defects `origin/<target>`
+already has go in a separate **pre-existing** list. Close with what you
+could not review (enterprise half missing, JS not run). End with a
+verdict (good to go / needs the listed changes) and let the user pick
+which numbers to apply ("apply 1, 3"). Apply only the picked ones, and
+do not commit unless asked.
+
+## PR-feedback mode
+
+1. **Fetch.** From a PR or review link:
+   - inline comments: `gh api repos/<owner>/<repo>/pulls/<n>/comments`
+   - one review: `gh api repos/<owner>/<repo>/pulls/<n>/reviews/<review_id>/comments`
+   - conversation: `gh pr view <n> -R <owner>/<repo> --comments`
+   Pasted comments work the same way.
+2. **Judge each comment** against the code at the PR head, not from
+   memory: read the lines it points at and test the claim (run the case,
+   grep the callers). Classify:
+   - **Fix**: the reviewer is right. Propose the change.
+   - **Counter**: the current code is right. Give the evidence: the case
+     that breaks with the suggestion, the commit or rule behind the code.
+   - **Answer**: a question. Answer it, and add a code comment if the
+     next reader would ask the same.
+   - **Out of scope**: valid but separate; propose a follow-up task.
+   - **Unclear**: draft a question for the reviewer and hold every fix that
+     may depend on the answer; do not apply the clear half first.
+   Before agreeing, check the suggestion on the PR's target branch: an API
+   that exists only in master is wrong on a stable-branch PR (`odoo-review` Version
+   traps). If it contradicts a decision the user already made, ask the user first.
+3. **Show** a table: comment, verdict, one-line reason; then the drafted
+   replies: short, plain, factual.
+4. **Apply** the agreed fixes, run the module's tests, and propose amend
+   vs fixup commit (`odoo-git`). Never post a reply or push without
+   the user's go: both are visible to the reviewer at once. Once the user says go,
+   post each reply in its own thread
+   (`gh api repos/<owner>/<repo>/pulls/<n>/comments/<id>/replies -f body=...`),
+   not as a top-level PR comment.

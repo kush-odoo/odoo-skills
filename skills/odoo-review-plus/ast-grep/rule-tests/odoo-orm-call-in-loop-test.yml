@@ -1,0 +1,24 @@
+id: odoo-orm-call-in-loop
+valid:
+  - |
+    partners = self.env["res.partner"].search([("id", "in", ids)])
+    for p in partners:
+        p.name = "x"
+  - |
+    for rec in self:
+        rec.mapped("line_ids").filtered(lambda l: l.active)
+  - |
+    for rec in self:
+        def helper():
+            return self.env["x"].search([])
+  - |
+    for line in lines:
+        if line.qty:
+            total += self.env["product.product"].browse(line.product_id).list_price
+invalid:
+  - |
+    for rec in self:
+        rec.partner_id = self.env["res.partner"].search([("ref", "=", rec.ref)], limit=1)
+  - |
+    for move in moves:
+        count = self.env["account.move.line"].search_count([("move_id", "=", move.id)])

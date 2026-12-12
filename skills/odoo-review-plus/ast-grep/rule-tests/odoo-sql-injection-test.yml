@@ -1,0 +1,17 @@
+id: odoo-sql-injection
+valid:
+  - |
+    self.env.cr.execute("SELECT id FROM res_partner WHERE name = %s", (name,))
+  - |
+    self.env.cr.execute(SQL("SELECT id FROM %s WHERE id = %s", SQL.identifier(table), rid))
+  - |
+    cr.execute("SELECT 1")
+  - |
+    cr.execute(psql.SQL('SAVEPOINT {}').format(psql.Identifier(self.name)))
+invalid:
+  - |
+    self.env.cr.execute("SELECT id FROM res_partner WHERE name = '%s'" % name)
+  - |
+    cr.execute("DELETE FROM {} WHERE id = {}".format(table, rid))
+  - |
+    self._cr.execute(f"UPDATE x SET a = {value}")

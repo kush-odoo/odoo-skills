@@ -1,0 +1,24 @@
+id: odoo-orm-call-in-loop
+language: python
+severity: hint
+message: ORM query inside a for loop; check for N+1 (batch it before the loop, or use _read_group / mapped)
+note: |
+  browse() is left out: it queries nothing by itself (it was 530 of 1205 hits on odoo
+  master); browse(id) per iteration still breaks prefetch, grep it when relevant.
+  A loop over a handful of fixed items is fine; a loop over records is the case to fix.
+rule:
+  any:
+    - pattern: $M.search($$$)
+    - pattern: $M.search_count($$$)
+    - pattern: $M.search_read($$$)
+    - pattern: $M.search_fetch($$$)
+    - pattern: $M.read($$$)
+    - pattern: $M.read_group($$$)
+    - pattern: $M._read_group($$$)
+  inside:
+    kind: for_statement
+    field: body
+    stopBy:
+      any:
+        - kind: function_definition
+        - kind: lambda

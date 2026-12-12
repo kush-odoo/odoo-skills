@@ -1,0 +1,47 @@
+id: odoo-override-without-super
+language: python
+severity: warning
+message: ORM method $NAME overridden in an inheriting class without super(); the base behaviour (and other overrides) is skipped
+note: |
+  Limited to ORM entry points that must chain. Skipped on purpose: a body that raises
+  (copy() forbidden), functions nested in functions (monkey-patch closures), and
+  classes with _inherit = 'base' (they define new methods on every model).
+  A deliberate full replacement still shows up: read it before reporting.
+rule:
+  kind: function_definition
+  has:
+    field: name
+    pattern: $NAME
+  all:
+    - not:
+        has:
+          stopBy: end
+          pattern: super($$$)
+    - not:
+        has:
+          field: body
+          has:
+            kind: raise_statement
+    - not:
+        inside:
+          kind: function_definition
+          stopBy: end
+  inside:
+    kind: class_definition
+    stopBy: end
+    all:
+      - has:
+          field: body
+          has:
+            kind: expression_statement
+            has:
+              pattern: _inherit = $X
+      - not:
+          has:
+            field: body
+            has:
+              kind: expression_statement
+              regex: ^_inherit\s*=\s*['"]base['"]$
+constraints:
+  NAME:
+    regex: ^(create|write|unlink|copy|copy_data|default_get|read|_search|name_search|_name_search|fields_get|search_fetch|web_read|action_archive|action_unarchive)$

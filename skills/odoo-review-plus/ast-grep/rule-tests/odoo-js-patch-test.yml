@@ -1,0 +1,13 @@
+id: odoo-js-patch
+valid:
+  - |
+    registry.category("fields").add("x", X);
+  - |
+    patch(Foo.prototype, mixin);
+invalid:
+  - |
+    patch(FormController.prototype, {
+        setup() {
+            super.setup();
+        },
+    });
