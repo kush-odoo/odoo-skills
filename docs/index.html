@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odoo agent skills</title>
+<meta name="claude:search" content="A guide to six agent skills for Odoo development and to writing your own skills: why a skill helps, where skill folders live, how to write a SKILL.md, plus real examples of each skill in use. Reads like a long internal handbook page with a diagram of how an agent loads a skill, install commands, copyable templates, and day-to-day Claude Code tips (instructions files, hooks, subagents, context management, saving tokens with /btw, /context and /rewind).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#555b63,#9fb0b2);--teal:light-dark(#0b5d63,#5fc4c9);--tint:light-dark(#e7f1f1,#13262a);--rule:light-dark(#d9dde0,#24363a);--code:light-dark(#f4f6f7,#101c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:14px}
+h3{font-size:22px;margin-bottom:6px}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+nav{border-bottom:1px solid var(--rule);background:var(--bg)}
+nav .scroll{display:flex;gap:22px;padding:12px 0;white-space:nowrap;font-size:14px}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--teal)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+header{padding:48px 0 40px;border-bottom:1px solid var(--rule)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:center}
+.lede{font-size:19px;color:var(--mute);max-width:60ch;margin:18px 0 0}
+.do{margin-top:24px;padding:16px 18px;background:var(--tint);border-radius:6px}
+.do b{color:var(--teal)}
+.do ol{margin:8px 0 0;padding-left:20px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:32px}}
+.funnel{display:grid;gap:10px}
+.tier{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 16px;border-radius:6px;border:1px solid var(--rule)}
+.tier .bar{grid-column:1/-1;height:10px;border-radius:3px;background:var(--teal)}
+.tier b{font-weight:600}.tier span{color:var(--mute);font-size:14px}
+.tier em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600;color:var(--teal)}
+.tier.on{background:var(--tint);border-color:transparent}
+.cap{font-size:13px;color:var(--mute);margin-top:6px}
+section{padding:56px 0;border-bottom:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px}
+.intro{max-width:70ch;color:var(--mute);font-size:17px;margin:0 0 28px}
+.big{font-family:"Libre Caslon Text",serif;font-size:40px;color:var(--teal);line-height:1}
+.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px}
+.points p{margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+.steps{counter-reset:s;display:grid;gap:22px;max-width:860px}
+.steps>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.steps>div::before{counter-increment:s;content:counter(s);font:24px "Libre Caslon Text",serif;color:var(--teal);border-top:2px solid var(--teal);padding-top:4px}
+.steps p{margin:4px 0}
+.box{position:relative;background:var(--code);border:1px solid var(--rule);border-radius:6px;margin:12px 0}
+.box pre{margin:0;padding:16px;padding-right:80px}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Inter,sans-serif;padding:8px 12px;min-height:36px;border-radius:5px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px 48px;padding:34px 0;border-top:1px solid var(--rule)}
+.skill:first-of-type{border-top:0}
+@media(max-width:860px){.skill{grid-template-columns:minmax(0,1fr)}}
+.skill code.n{font-size:15px;color:var(--teal);font-weight:600}
+.skill .why{color:var(--mute);margin:8px 0 0}
+.ex{background:var(--tint);border-radius:6px;padding:16px 18px}
+.ex h4{margin:0 0 6px;font:600 14px Inter,sans-serif;color:var(--teal)}
+.ex p{margin:0 0 8px}.ex ul{margin:6px 0 0;padding-left:20px}
+.try{margin-top:12px;font-size:15px;border-left:3px solid var(--teal);padding:2px 0 2px 12px}
+.nums{display:flex;flex-wrap:wrap;gap:10px 28px;margin:8px 0 10px}
+.nums div{font-size:13px;color:var(--mute)}.nums b{display:block;font:28px "Libre Caslon Text",serif;color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+.kept li{margin-bottom:6px}
+footer{padding:32px 0 48px;color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 28px;margin:14px 0 36px}.tip{border-top:2px solid var(--rule);padding-top:12px}.tip h4{margin:6px 0;font:600 17px Inter,sans-serif}.tip p{margin:6px 0}.grp{margin-top:8px}.tag{display:inline-block;font:600 12px Inter,sans-serif;padding:2px 8px;border-radius:10px;background:var(--tint);color:var(--teal)}.tag.try2{background:transparent;border:1px solid var(--rule);color:var(--mute)}kbd{font:13px ui-monospace,monospace;border:1px solid var(--rule);border-radius:4px;padding:1px 5px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="wrap scroll">
+<a href="#why">Why a skill</a><a href="#where">Where skills live</a><a href="#how">How to write one</a><a href="#skills">The six skills</a><a href="#install">Install</a><a href="#tips">Claude Code tips</a>
+</div></nav>
+
+<header><div class="wrap hero">
+<div>
+<h1>Six Odoo skills I use every day, and how to write your own</h1>
+<p class="lede">These skills turn things I kept explaining to the agent into folders it loads on its own: checking a bug against the git history, hunting dead code, proving a fix before calling it done, a senior design review, Owl 3 migration specs, and the services apps' domain knowledge.</p>
+<div class="do"><b>To start</b>
+<ol><li>Link the official skills from your <code>odoo</code> checkout (<code>odoo/skills/</code>).</li>
+<li>Clone <a href="https://github.com/kush-odoo/odoo-skills">kush-odoo/odoo-skills</a> and link its six skills next to them (<a href="#install">commands</a>).</li>
+<li>Restart the agent and just ask: "is this bug fixed on 18.0?"</li></ol></div>
+</div>
+<div>
+<div class="funnel" id="funnel"></div>
+<p class="cap">How an agent reads <code>odoo-code-cleanup</code>. It only pays for what the request needs: the short description is always loaded, the rest only when needed. Line counts are from the repo.</p>
+</div>
+</div></header>
+
+<section id="why"><div class="wrap">
+<h2>Why write a skill</h2>
+<p class="intro">A prompt is gone at the end of the session. A skill stays: you write the knowledge once, and every session, yours or a colleague's, uses it the same way.</p>
+<div class="points">
+<div><div class="big">Once</div><h3>Stop repeating yourself</h3><p>"Run the test as the real user, not as superuser." "Check every branch, not only master." If you have typed a rule three times, it belongs in a skill.</p></div>
+<div><div class="big">On demand</div><h3>Cheap until it is needed</h3><p>Only the name and description sit in the context. The body loads when the request matches, and references or scripts only when a step needs them. Twenty skills cost almost nothing when unused.</p></div>
+<div><div class="big">Same result</div><h3>Repeatable work</h3><p>A checklist and a fixed report format give you the same quality on Friday evening as on Monday morning, and make results easy to compare.</p></div>
+<div><div class="big">Shared</div><h3>Team knowledge in a folder</h3><p>A skill is plain Markdown in git. Colleagues review it like code, fix a rule that misfired, and everyone gets the fix with <code>git pull</code>.</p></div>
+</div>
+</div></section>
+
+<section id="where"><div class="wrap">
+<h2>Where skills live</h2>
+<p class="intro">A skill is a folder named after the skill, with a <code>SKILL.md</code> inside. Where you put the folder decides who gets it.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Location</th><th>Who gets it</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td><code>~/.claude/skills/&lt;name&gt;/</code></td><td>You, in every project (Claude Code)</td><td>Personal habits and your own workflow. Where I link all of mine.</td></tr>
+<tr><td><code>&lt;project&gt;/.claude/skills/&lt;name&gt;/</code></td><td>Everyone who works in that repo</td><td>Rules that belong to one codebase; committed with it.</td></tr>
+<tr><td><code>&lt;project&gt;/.agents/skills/&lt;name&gt;/</code></td><td>Other harnesses that read the open format</td><td>The same skill for Codex, Copilot CLI, opencode and others (check each one's docs).</td></tr>
+<tr><td><code>odoo/skills/</code></td><td>Anyone with an odoo checkout</td><td>The official house rules: odoo-git, odoo-guidelines, odoo-review, odoo-security, odoo-web-guidelines.</td></tr>
+<tr><td>A git repo of skills, symlinked in</td><td>Whoever clones it</td><td>Sharing outside one codebase. That is what kush-odoo/odoo-skills is.</td></tr>
+</tbody></table>
+</div>
+<p class="note">Symlinks keep one copy: edit the clone, every session sees the change after a restart.</p>
+</div></section>
+
+<section id="how"><div class="wrap">
+<h2>How to write a skill</h2>
+<p class="intro">Start small: one SKILL.md that captures a job you already do by hand. Grow it only where the agent gets it wrong.</p>
+<div class="two">
+<div class="steps">
+<div><div><h3>Pick a job, not a topic</h3><p>"Find dead methods in a module" works. "Odoo knowledge" does not. A skill answers one kind of request from start to finish.</p></div></div>
+<div><div><h3>Write the description first</h3><p>It is the only part the agent sees before choosing the skill. Say what it does and list the words people actually type: "is it fixed", "which version", "root cause", "traceback".</p></div></div>
+<div><div><h3>Write rules you can check</h3><p>"No <code>search</code> inside a loop over records" is a rule. "Write efficient code" is not. Say what to do instead, and give the reason, so the agent can handle cases the rule does not name.</p></div></div>
+<div><div><h3>Keep SKILL.md short, split the rest</h3><p>When a skill has several modes, give each its own <code>GUIDE.md</code> and say in SKILL.md which one to read. Long tables go in <code>references/</code>, anything mechanical in <code>scripts/</code>: the agent runs a script without reading it.</p></div></div>
+<div><div><h3>Point, do not repeat</h3><p>If <code>odoo-guidelines</code> already owns a rule, link to it. Two copies of a rule end up saying two different things.</p></div></div>
+<div><div><h3>Test it on real requests</h3><p>Write ten prompts that should trigger it and five that should not. Run them, then fix the description or the steps where it goes wrong. In Claude Code the <code>skill-creator</code> skill can scaffold a skill and run these checks.</p></div></div>
+</div>
+<div>
+<h3>The smallest skill that works</h3>
+<div class="box"><button class="copy" type="button">Copy</button><pre><code>~/.claude/skills/odoo-upgrade-check/SKILL.md
+
+---
+name: odoo-upgrade-check
+description: >-
+  Check whether a change on master needs an upgrade script:
+  renamed or removed fields, models, xml ids or selection
+  values, and stored computes whose result changes. Use when
+  the user asks if a change needs a migration or upgrade
+  script, or before opening a master PR that touches models.
+---
+
+# Odoo upgrade check
+
+1. List the model changes in `git diff origin/master...HEAD`.
+2. For each renamed or removed field, model, xml id or
+   selection value: a script is needed in the upgrade repo,
+   `migrations/&lt;module&gt;/&lt;version&gt;/pre-*.py` or `post-*.py`.
+3. A stored compute whose result changes: recompute it in a
+   `post-` script.
+4. Report: change, file:line, script needed (yes or no), and why.
+   Never write the script unless asked.</code></pre></div>
+<p class="note">An example to copy and adapt, not one of the five skills.</p>
+<h3 style="margin-top:28px">A grown skill looks like this</h3>
+<div class="box"><button class="copy" type="button">Copy</button><pre><code>odoo-code-cleanup/
+  SKILL.md                 46 lines: pick a mode, shared rules
+  methods/
+    GUIDE.md               the whole-method workflow
+    references/            framework hooks, how names resolve
+    scripts/               build_inventory.py, count_references.py
+  lines/
+    GUIDE.md               the line-level workflow
+    references/            categories per language, false positives
+    scripts/               scanners for Python, XML, Owl, SCSS</code></pre></div>
+</div>
+</div>
+</div></section>
+
+<section id="skills"><div class="wrap">
+<h2>The six skills, and how I have used them</h2>
+<p class="intro">Each one came out of a real task where I kept steering the agent the same way. The examples below are from my own task notes on master and 20.0.</p>
+<div id="list"></div>
+</div></section>
+
+<section id="install"><div class="wrap">
+<h2>Install</h2>
+<div class="two">
+<div>
+<p>The skills point to each other and to the official ones, so install all eleven together. Restart the session afterwards.</p>
+<div class="box"><button class="copy" type="button">Copy</button><pre><code>git clone https://github.com/kush-odoo/odoo-skills.git ~/src/odoo-skills
+mkdir -p ~/.claude/skills
+ln -s ~/src/odoo-skills/skills/* ~/.claude/skills/
+ln -s ~/src/odoo/skills/odoo-* ~/.claude/skills/</code></pre></div>
+<p class="note">Change <code>~/src/odoo</code> to wherever your odoo checkout is. To update later, run <code>git -C ~/src/odoo-skills pull</code>.</p>
+</div>
+<div>
+<h3>Using them</h3>
+<p>You do not have to name a skill: the agent picks one when your request matches its description. To force one, type <code>/odoo-bug-analysis</code> in Claude Code or say "use the odoo-code-cleanup skill".</p>
+<p>All six work read-only by default. They investigate and report, and edit or commit only when you ask.</p>
+<p>Optional tools: <code>ripgrep</code>, <code>ast-grep</code> (<code>pip install ast-grep-cli</code>; call it <code>ast-grep</code>, since <code>sg</code> is newgrp on Linux) and Python 3.10+ for the scanners.</p>
+</div>
+</div>
+</div></section>
+
+<section id="tips"><div class="wrap">
+<h2>Getting more out of Claude Code day to day</h2>
+<p class="intro">Skills are one piece. These are the other features I lean on, plus a few worth trying. <span class="tag use">My setup</span> marks what I run every day; <span class="tag try2">Worth trying</span> marks the rest. Type <code>/help</code> in Claude Code to see every command your version has.</p>
+
+<h3 class="grp">Set it up once</h3>
+<div class="tips">
+<div class="tip"><span class="tag use">My setup</span><h4>An instructions file for every session</h4>
+<p>Claude Code loads <code>CLAUDE.md</code> at the start of every session: <code>~/.claude/CLAUDE.md</code> for all your projects, or one in the folder you start it from. <code>/init</code> drafts one from the repo. Put the rules you keep repeating there: reply style, branch naming, how to run tests, what it must never do.</p>
+<p>If you also use Gemini or Codex, which read <code>AGENTS.md</code>, keep the rules in <code>AGENTS.md</code> and make <code>CLAUDE.md</code> a single line, <code>@AGENTS.md</code>, which imports it. That way one file serves every agent.</p>
+<p class="note">Keep it short: it costs context on every request. Put long how-tos in skills, which load only when needed.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Hooks: things that happen every time</h4>
+<p>A hook is a script Claude Code runs on an event: before a tool call, after an edit, when Claude stops answering, at session end. Unlike an instruction, a hook cannot be forgotten. Mine block risky shell commands before they run, and commit my skills repo at the end of every turn.</p>
+<p>Easiest start: tell Claude "from now on, whenever X, do Y" and it writes the hook for you. <code>/hooks</code> lists them.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Subagents for cheap recon</h4>
+<p>An agent file in <code>.claude/agents/</code> is a Markdown prompt with a model and a tool list. I keep a read-only one on a small, fast model for questions like "list every override of <code>_compute_amount</code> in odoo and enterprise": it runs in the background while I keep talking to the main session, and only its answer comes back.</p>
+<p class="note">Ask it narrow, checkable questions, and check its answer before you rely on it.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Memory and the status line</h4>
+<p>When you correct Claude, say "remember that": it saves the rule and recalls it in later sessions. <code>/memory</code> opens what it saved.</p>
+<p><code>/statusline</code> sets the bar under the prompt. Mine shows the branch and how full the context is, and turns amber at 100k tokens so I know to wrap up.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4>One folder for your whole setup</h4>
+<p>Keep skills, agents, hooks and settings in one git repo and symlink them into <code>~/.claude/</code>. Your setup gets history, a backup, and moves to a new machine with one clone.</p></div>
+</div>
+
+<h3 class="grp">During a session</h3>
+<div class="tips">
+<div class="tip"><span class="tag use">My setup</span><h4><code>!</code> runs a command in the conversation</h4>
+<p>Start a prompt with <code>!</code> to run a shell command yourself, for example <code>! git push</code> or <code>! odoo-bin ... --test-tags</code>. The output lands in the conversation, so Claude sees the result without running it.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4><code>@</code> points at a file</h4>
+<p>Type <code>@</code> and a path to attach a file to your message: "why does <code>@helpdesk/models/helpdesk_ticket.py</code> recompute the SLA twice?". Faster than having it search.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4>Plan mode before big changes</h4>
+<p><kbd>Shift+Tab</kbd> cycles the permission modes, including plan mode: Claude reads and explores but edits nothing, then shows a plan you approve or correct. Good for a refactor across modules or a fix you are not sure about yet.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Manage the context</h4>
+<p>Long sessions get slower and sloppier. <code>/compact</code> summarizes the conversation; add what to keep, like <code>/compact keep the failing test names</code>. Between two tasks, ask for a short handoff file, <code>/clear</code>, and start the next task from that file.</p>
+<p><code>claude -c</code> continues your last session; <code>claude -r</code> lets you pick an older one.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4>Interrupt and rewind</h4>
+<p><kbd>Esc</kbd> stops Claude mid-answer so you can redirect it, without losing the work so far. <kbd>Esc</kbd> twice goes back to an earlier message so you can rephrase it and drop a wrong path.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Built-in reviews</h4>
+<p><code>/code-review</code> reviews your current diff for bugs, at a level from <code>low</code> (few, sure findings) to <code>high</code> (more, some uncertain). <code>/security-review</code> looks at the pending changes for security issues, and <code>/simplify</code> cleans up code you just wrote. Run one before you commit.</p></div>
+</div>
+
+<h3 class="grp">Bigger moves</h3>
+<div class="tips">
+<div class="tip"><span class="tag use">My setup</span><h4>Parallel tasks in worktrees</h4>
+<p>Two sessions in one checkout step on each other. <code>git worktree add --detach ../wt-fix origin/master</code> gives a second checkout on the same repo, where a second Claude can work on another task.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4>Recurring and scheduled work</h4>
+<p><code>/loop 30m check whether the runbot build for my branch is green</code> repeats a prompt in the session. <code>/schedule</code> runs a cloud agent on a timetable, for example a weekly scan of your PRs for new review comments.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4>Scripted, non-interactive runs</h4>
+<p><code>claude -p "summarize the last 20 commits in helpdesk"</code> answers once and exits, so you can use it in a shell script or a git alias.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Pages like this one</h4>
+<p>Ask Claude to publish a write-up as an artifact: a page like this one, private until you share it. I use it for things I hand to colleagues: an analysis, a test plan, this guide.</p></div>
+</div>
+
+<h3 class="grp">Save tokens (and keep answers sharp)</h3>
+<p class="intro">Everything in the conversation is re-read on every turn. A lean context costs less and gives better answers, so these habits pay twice.</p>
+<div class="tips">
+<div class="tip"><span class="tag try2">Worth trying</span><h4><code>/btw</code> for side questions</h4>
+<p>While Claude works on a task, <code>/btw what does check_company do again?</code> asks a quick side question without interrupting it. The main task keeps going, and your detour does not pile up in the conversation it is working from.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4><code>/context</code> shows what fills it</h4>
+<p>It breaks down the context: instructions files, skills, tool definitions, conversation. If MCP tools or a huge <code>CLAUDE.md</code> take a big share, trim them, and turn off servers you do not use with <code>/mcp</code>.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4><code>/rewind</code> instead of correcting on top</h4>
+<p>When Claude went down a wrong path, going back to the message before it removes the wrong turn from the context. Saying "no, undo that" keeps all of it, and Claude keeps paying for it and half-following it.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4><code>/clear</code> between tasks, <code>/compact</code> inside one</h4>
+<p>A new task does not need the last one's file dumps: ask for a short handoff, <code>/clear</code>, start fresh. Mid-task, <code>/compact keep the test names and the root cause</code>. <code>/export</code> saves a copy of the conversation first if you might need it.</p></div>
+
+<div class="tip"><span class="tag try2">Worth trying</span><h4>Match the model and effort to the task</h4>
+<p><code>/model</code> switches models and <code>/effort</code> sets how hard it thinks. A rename or a log grep does not need the top model at maximum effort; a race condition across three modules does.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Delegate reading, keep the conclusion</h4>
+<p>"Find every override of X" reads dozens of files. Sent to a subagent, only its answer enters your conversation, not the files. Same idea for scripts in skills: their output is read, their code never is.</p></div>
+
+<div class="tip"><span class="tag use">My setup</span><h4>Ask for short output</h4>
+<p>Point at files with <code>@</code> instead of letting it search. Ask for "only the failing test and its traceback", not the full test log. A long log you paste in costs tokens on every turn after that.</p></div>
+</div>
+
+<h3 class="grp">A starter instructions file</h3>
+<p class="intro">Copy it into <code>~/.claude/CLAUDE.md</code> (or <code>AGENTS.md</code> with the one-line import), then cut what you do not need.</p>
+<div class="box"><button class="copy" type="button">Copy</button><pre><code># How I work
+
+## Replies
+- Plain, short sentences. Say what you checked and what you only suspect.
+
+## Odoo repos
+- Branch names: {version}-{topic}-{your handle}. Check the branch before applying version-specific advice.
+- Commit messages follow Odoo's format: [TAG] module: header, then why the change is needed.
+- Never push, never force anything: give me the command and I run it.
+- Before saying a fix works, run the test that proves it and show the output.
+
+## Searching
+- Use rg or git grep for names that cross Python, XML and JS.
+
+## Sessions
+- One task per session. Between tasks, write a short handoff file I can resume from.</code></pre></div>
+</div></section>
+
+<footer><div class="wrap">Repo: <a href="https://github.com/kush-odoo/odoo-skills">github.com/kush-odoo/odoo-skills</a>. Issues and pull requests are welcome: a rule that misfired, or a false positive a scanner keeps reporting.</div></footer>
+
+<script>
+{
+const tiers=[
+  ["Name and description","Always in context, for every request","~80 words",4],
+  ["SKILL.md","Loaded when the request matches","46 lines",10],
+  ["methods/GUIDE.md or lines/GUIDE.md","Only the mode the request needs","132 to 165 lines",22],
+  ["references/","Opened per step: false positives, categories","1,865 lines",55],
+  ["scripts/","Run, never read into context","4,051 lines",100]
+];
+document.getElementById('funnel').innerHTML=tiers.map(([n,d,c,w],i)=>`<div class="tier${i<2?' on':''}"><b>${n}</b><em>${c}</em><span>${d}</span><span></span><div class="bar" style="width:${w}%;opacity:${i<2?1:.45}"></div></div>`).join('');
+
+const skills=[
+  {n:"odoo-bug-analysis",what:"Checks a reported bug against the source and git history: does it exist, what is the root cause, which version brought it in, and is it fixed in which commit on each branch. A second mode looks for related bugs the same root cause creates; a third traces a value step by step at runtime.",
+   why:"The agent liked to say \"reproduced\" after only reading code, and to check master alone. The skill makes it say what it read and what it ran, and verify before it looks for related bugs.",
+   ex:"Helpdesk: AccessError on the working calendar",
+   body:"<p>A user allowed only in company B opened a ticket and got an AccessError on <code>resource.calendar</code>. The skill traced it to the team's default calendar coming from the active company instead of the team's company, and confirmed it on a database as a real company-B user, not as superuser.</p><p>The report marks each finding as confirmed on a database, read in code only, or unverified, so the reader knows what to recheck.</p>",
+   more:"<ul><li>sale_planning auto plan gave a company-A shift to a company-B employee. It reproduced the bug with a shell probe and explained why the existing test passed: it ran with only one allowed company. It also found the same gap in planning's open-shift path.</li><li>An FSM equipment fix: related mode turned up 8 more issues around the same compute, 7 of them reproduced on a database.</li></ul>",
+   tr:"Here is the ticket and the traceback. Does this bug exist on 18.0 and master, and what is the root cause?"},
+  {n:"odoo-code-cleanup",what:"Finds code nothing uses: whole methods, overrides, patch() members, routes and registry entries, aware of the model and class. Then obsolete lines inside live code: always-true guards, dead branches, unused props and t-set, stale version gates, \"remove in master\" leftovers. Ships its own scanners for Python, XML, Owl templates and SCSS.",
+   why:"A grep for a method name finds nothing when the method is called through getattr, a hasattr hook or a framework convention, and finds too much when another model has a method with the same name. The skill knows those hooks, and keeps a list of known false positives.",
+   ex:"Helpdesk and 29 dependent modules, on master",
+   nums:[["2","dead methods found"],["66","overridden names checked"],["20","registry entries checked"],["13","routes checked"]],
+   body:"<p>One wizard method had never been reachable from the UI and would have crashed if called, because it called a method that does not exist. Another one only extended a base method that lost its last caller in a 2020 merge.</p><p>Just as useful was what it kept: four methods that look unused but are called through <code>hasattr</code>, a mail hook or a website mixin. And one route with no internal link that is the entry point for the Outlook and Gmail add-ins.</p>",
+   tr:"Find dead code in helpdesk and the modules that depend on it."},
+  {n:"odoo-senior-dev",what:"The habits behind \"done\": prove it with a command in the same turn and quote the result, write the regression test first and show it fails without the fix, choose the lowest test level that shows the behaviour, test invariants over edge values, check every finding for false positives, measure before optimizing.",
+   why:"Too many \"should work now\" answers, and regression tests that stayed green with the fix reverted. This one loads by itself whenever code is written or fixed.",
+   ex:"Planning: highlight free slots in the Gantt view",
+   body:"<p>To check the tests really cover the free-slot computation, it broke the code on purpose three ways (ignore booked shifts, ignore leaves, change the 100% threshold to 50%) and checked that a test fails each time. A test that stays green when the code breaks proves nothing.</p>",
+   more:"<ul><li>On the FSM equipment fix it ran all three touched modules (115 tests) before calling the fix done, and listed the forward-port conflict to expect on master.</li></ul>",
+   tr:"Is this regression test actually proving the fix?"},
+  {n:"odoo-review-plus",what:"Runs after odoo-review's house-rule pass and asks the design questions: is it hacky or overkill, could it reuse a field or helper that already exists, does it belong in this task or a new one, does it need separate commits, will it forward-port, are the tests lean. A second mode reads a PR's review comments and sorts each one into fix, counter with evidence, answer, or out of scope, then drafts the replies.",
+   why:"A diff can pass every house rule and still be the wrong design. It also stops the agent from simply agreeing with every review comment. It bundles seven ast-grep rules for Odoo (ORM call in a loop, override without super, sudo into write, SQL built with f-strings, ...).",
+   ex:"How I use it",
+   body:"<p>On my own branch before asking for review, and when review comments come in, to see which ones are right before I reply. Findings come numbered as blocking, should or nit, each with a before/after, so I can answer \"apply 1 and 3\".</p>",
+   tr:"Here are the review comments on PR 123456. Which ones are right, and draft the replies."},
+  {n:"odoo-service-scope",what:"A domain expert for our services apps: Planning, Field Service on shifts, Helpdesk, Timesheets and Project enterprise, with their 63 bridge modules on 20.0 and master. One guide per sub-scope covers how the flows work, the invariants, the traps that keep producing bugs, what else to check when you change something, and which tests to run.",
+   why:"Most of our bugs are not new: a planning action failing for users without HR rights, a record using the active company instead of its own, flexible hours in another timezone. The skill makes the agent check those every time, and its scripts relearn the scope when the code changes, so it never trusts a stale method name.",
+   ex:"Built from the code, not from memory",
+   nums:[["63","modules mapped"],["5","sub-scope guides"],["335","code names verified on master"]],
+   body:"<p>The flows were reverse-engineered from the module tests and tours: <code>test_flows.py helpdesk --grep sla</code> lists the 17 tests that pin the SLA behaviour (stage exclusion, waiting, skipped target stage, analysis reports). The traps come from the master fix history, grouped by theme.</p><p>Before trusting a guide, <code>drift_check.py</code> confirms every method, field and test it names still exists on your branch, and <code>RELEARN.md</code> says how to update it when not.</p>",
+   tr:"Planning users without HR rights get an AccessError on Publish & Send, fix it."},
+  {n:"owl2-to-owl3-migration-architect",what:"Audits a module's static/src and writes an Owl 3 migration spec a developer can follow: services to plugins, useState and proxies to signals and computed, onPatched and onWillUpdateProps replacements, props and refs, template changes. Every item has a file:line pointer, and the larger ones a before/after.",
+   why:"Renaming old syntax is the easy part. The real work (a service that should be a plugin, an onPatched that will silently stop firing) only shows up once you understand what the code does, so the spec has to explain why, not only what.",
+   ex:"OWL3 Conversion triage for project, timesheet, FSM, planning and helpdesk",
+   nums:[["109","modules triaged"],["90","struck, with a reason"],["19","kept for real work"]],
+   body:"<p>Each struck module got a one-line reason (no JS under static/, only small patches, read line by line with nothing to migrate), ready to paste into the task log notes.</p><p class=\"note\">The Owl 3 API is still changing on master: the skill says to recheck its rules against your branch.</p>",
+   tr:"Audit planning/static/src and write the Owl 3 migration spec."}
+];
+document.getElementById('list').innerHTML=skills.map(s=>`<article class="skill">
+<div><code class="n">${s.n}</code><p>${s.what}</p><p class="why"><b>Why I made it.</b> ${s.why}</p></div>
+<div class="ex"><h4>${s.ex}</h4>${s.nums?`<div class="nums">${s.nums.map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>`:''}${s.body}${s.more||''}<div class="try"><b>Try:</b> "${s.tr}"</div></div>
+</article>`).join('');
+
+for(const b of document.querySelectorAll('.copy')){
+  b.addEventListener('click',async()=>{
+    const t=b.parentElement.querySelector('code').textContent;
+    try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+    setTimeout(()=>{b.textContent='Copy'},1600);
+  });
+}
+}
+</script>
+</body>
+</html>

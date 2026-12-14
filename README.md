@@ -6,6 +6,9 @@ sit on top of the official Odoo skills that ship in the `odoo` repo
 (`odoo/skills/`: `odoo-git`, `odoo-guidelines`, `odoo-review`,
 `odoo-security`, `odoo-web-guidelines`).
 
+A guided tour of the skills, how to write your own, and day-to-day Claude Code
+tips: <https://kush-odoo.github.io/odoo-skills/> (source: `docs/index.html`).
+
 Skills follow the open [Agent Skills](https://agentskills.io) format: a
 folder with a `SKILL.md`. They work in Claude Code and in any harness that
 reads that format.
