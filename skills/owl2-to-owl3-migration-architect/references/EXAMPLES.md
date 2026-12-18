@@ -83,7 +83,7 @@ only the analysis and the least obvious blueprint are kept here.
 - **Unnecessary proxy wrappers**: `<ComponentB>` and `<ComponentA>` wrap one
   or two primitives in `proxy({...})`; scalar `signal()`s simplify
   reads/writes and drop the proxy overhead.
-- **Narrowed `onPatched` (section 22)**: `<FormController>` uses
+- **Narrowed `onPatched` (rules §3.1)**: `<FormController>` uses
   `onPatched` to detect a `resId` change. Owl 3 only fires it when the
   component's own DOM patches, so this must move to `useEffect`.
 - **Mixin deduplication**: `<ViewController>` duplicates logic already
@@ -91,7 +91,7 @@ only the analysis and the least obvious blueprint are kept here.
 
 ### Blueprint: `onPatched` as a change watcher
 
-`<file>.js:<line>,<start>-<end>` (`onPatched` section 22 → `useEffect`)
+`<file>.js:<line>,<start>-<end>` (`onPatched` rules §3.1 → `useEffect`)
 ```javascript
 // BEFORE
 onPatched(() => {

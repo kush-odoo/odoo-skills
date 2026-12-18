@@ -19,7 +19,7 @@ from pathlib import Path
 
 S_SERVICES = "1. Services & Registry Side-Effects"
 S_STATE = "2. Component State (`proxy` / `useState` → `signal` & `computed`)"
-S_LIFECYCLE = "3. Lifecycle Hooks (`onPatched` §22 & Removed Hooks)"
+S_LIFECYCLE = "3. Lifecycle Hooks (`onPatched` rules §3.1 & Removed Hooks)"
 S_PROPS = "4. Props, DOM Refs (`signal.ref`), and QWeb Templates"
 
 SKIP_DIRS = {"node_modules", ".git", "__pycache__", "lib"}
@@ -58,7 +58,7 @@ JS_RULES = [
     (
         S_LIFECYCLE,
         re.compile(r"""\bonPatched\s*\("""),
-        lambda _: "`onPatched` → Owl 3 narrowed it (§22) to the component's own DOM repaints. If used to detect `resId`/prop/state changes, replace with `useEffect`.",
+        lambda _: "`onPatched` → Owl 3 narrowed it (rules §3.1) to the component's own DOM repaints. If used to detect `resId`/prop/state changes, replace with `useEffect`.",
     ),
     (
         S_LIFECYCLE,

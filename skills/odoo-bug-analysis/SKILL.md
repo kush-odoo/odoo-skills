@@ -38,6 +38,10 @@ Paths in a guide are given from this skill's folder
   read-only: investigate, do not edit or commit unless asked. The one
   exception is debug mode's temporary logging, which you remove before
   reporting (`git diff` shows none of it).
+- Anything that moves HEAD (bisect, checking out an old commit) runs in a
+  detached worktree, never in the user's checkout:
+  `git -C <repo> worktree add --detach ../<name> <commit>`.
+  Remove it afterwards.
 - Say what you read in code versus what you ran. Never write "reproduced"
   for a code reading, and never present a suspicion as a fact.
 - Customer data from a ticket or database dump never goes into a report,

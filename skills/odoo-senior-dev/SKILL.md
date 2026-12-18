@@ -46,16 +46,18 @@ kit; point to them, do not restate them:
    | Module loads | `-u <module> --stop-after-init`, no ERROR or Traceback |
    | Bug fixed | the reported steps replayed: shell script, tour, or a browser replay |
    | Regression test is valid | the revert check, section 2 |
-   | Lint clean | the formatter/linter run on the changed lines only, and its output |
+   | Lint clean | a linter run on the changed lines only, and its findings |
    | JS | a HOOT run (`/web/tests?headless` or the module's `test_js` tour) |
    | A subagent did X | `git diff` or a rerun shows X; its report alone is not proof |
    | Task complete | each requested behaviour ticked against a test or a replay; gaps listed |
 
-3. Scope of the run: every touched module's tag (`--test-tags /<module>,/<module>`)
-   plus the modules that override the touched method (`git grep -n "def <name>("`
-   across odoo and enterprise). Name every red test in the report and triage
-   it: mine (fails only with my change), pre-existing (fails on the base
-   branch too) or flaky (passes on rerun).
+3. Scope of the run: the affected tests only. Find the Python tests, tours and HOOT suites reached
+   through the diff, its dependents, overrides, inherited views and JS imports.
+   Show the tag list, then run it. Widen to the whole touched module
+   (`/<module>`) only when the change is in a shared helper or framework code
+   (`web`, `base`, `mail`, a mixin) or that search finds nothing for a logic
+   change. Name every red test in the report and triage it: mine (fails only with my
+   change), pre-existing (fails on the base branch too) or flaky (passes on rerun).
 4. No new WARNING or ERROR in the log. Expected ones go in `mute_logger`.
 
 ## 2. Test first, and prove the test bites
@@ -82,7 +84,10 @@ is worth something.
    - `SingleTransactionCase` only when an expensive setup is shared by
      read-only tests: one test's writes leak into the next.
    Reuse the test class and setup the module already has. Access behaviour
-   runs as the persona, never as superuser.
+   runs as the persona, never as superuser. One test per behaviour, with
+   only the setup that behaviour needs; repeated steps go in a named helper.
+   The test lives at the lowest layer that owns the code: an option added in
+   `web` is tested in `web`, not in the module that first used it.
 5. Expected values are literals from the ticket (`120.0`), never the code's
    own formula (`qty * price_unit`): a tautological assert passes with the bug.
    Test data comes from the business case (`references/business-examples.md`)
@@ -107,6 +112,35 @@ values.
    give the same result.
 5. Edge rows: 0, negative, half-way rounding, another currency, DST and
    month end, another company, an empty recordset and a multi-record one.
+   Also records shaped unlike the simple fixture: a contact or delivery
+   address under a company (not only the company itself), a child and a
+   parent in any hierarchy, several links where the fixture has one. When
+   one rule lives in two places (a field domain and a compute, Python and
+   JS), check both on the same data in one test so they cannot drift apart.
+6. Every way the value changes: for each compute, onchange, constraint or
+   domain you change, list what can change it: each `depends` path, each
+   field a user can still edit in that state (read the view; do not assume
+   a done record is locked), a related record changing underneath, and
+   create, write, copy and import. Pair them with the states that matter
+   (draft, done, closed). For a guard that freezes a value ("skip completed",
+   "keep a hand-picked subset"), check both directions: the change it must
+   block and the change it must still let through. Decide the expected
+   result per pair, then act on each case by this table, so the fix stays
+   the size of the bug:
+
+   | Case | Action |
+   | --- | --- |
+   | Breaks in the reported flow | fix + test |
+   | Worked before, broken by the fix | fix + test (Tier A: never ship it) |
+   | Same mechanism, still broken elsewhere | one line in the PR, or a follow-up task |
+   | Rare or pre-existing, other mechanism | note only |
+   | Unreachable from any entry point | drop |
+   | Already works, framework covers it (a record rule, `active_test`) | at most one assertion, no code |
+
+   Before adding a filter, a domain or a second query, check that the
+   framework does not already do it: an o2m/m2m read applies the comodel's
+   record rules, so `user.resource_ids` already lists only the allowed
+   companies' records.
 
 ## 4. False-positive check before reporting a finding
 
@@ -153,7 +187,8 @@ Applies to every finding from `odoo-review`, `odoo-review-plus`,
    finding: per-call work in an overridden `write` or `create`, tracking or
    constraints run per record, `create` in a loop.
 5. `_read_group` returns tuples. On master the public `read_group` has the
-   same signature; older branches return dicts. Check the branch.
+   same signature and also returns tuples; on 17.0-19.0 it returns dicts
+   (19.0+: `formatted_read_group` for dicts). Check the branch.
 6. `@ormcache`: the key holds every input that changes the result (company,
    lang, groups), and the cache is cleared when the source changes.
 7. A new index only with `EXPLAIN ANALYZE` before and after.

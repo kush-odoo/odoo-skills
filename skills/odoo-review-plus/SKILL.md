@@ -40,7 +40,10 @@ Ask of each change:
    its own: keep a well-named helper used in several places, and do not
    merge unrelated methods to save lines. Helpers, fields or `patch()`
    members the change leaves unused: list them with `odoo-code-cleanup` and
-   ask before removing.
+   ask before removing. Also a finding: a fix that quietly changes a second
+   behaviour the ticket never asked about (it shows as an existing test
+   edited to match), and a new test that repeats what another test in the
+   diff or the module already checks.
 2. **Hacky or overkill?** Hidden assumptions (`records[:1]`,
    `ids[0]` when several can exist: show a case where they do), filtering
    that a domain or `filtered_domain` already does, recomputing a value a
@@ -51,11 +54,22 @@ Ask of each change:
    conditionally that can end up `[]` (matches every record); `0`/`0.0`
    read as `False` (`if record.<numeric_field>:`); `get_param()` returns strings, so
    `'False'` is truthy; `except Exception: pass` or a bare `return False`
-   that hides a failed check.
+   that hides a failed check. The same in JS: `x || def`, `x ? a : b` or
+   `if (x)` where `0` or `""` is a valid value (use `??` or `!= null`); `?.`
+   on something that can never be missing; using the return value of a
+   `super` method that returns nothing.
 3. **Reuse and placement.** An existing field, compute, helper, mixin or
    override point in the same or a parent module that does this already
    (`git grep`; on a wide search, ask a fast read-only subagent for
    file:line candidates, and judge them here).
+   Before accepting a new `search`/`searchRead`/RPC, check whether the value
+   is already loaded: a field of the record or its relations
+   (`user.resource_ids` instead of searching `resource.resource` by user),
+   the record specification of the JS model. Before a workaround in an
+   action context or a component, look for an existing widget or option
+   (`rg 'registry.category("fields").add'`) and for the view as the place to
+   set it. When the same check is needed by several callers, put it inside
+   the function they all call, not at one call site.
    Logic belongs in the module that owns the concept: a
    `<module_a>` branch inside a `<module_b>` method (`if record.<module_a_field>:`),
    a `self._name == '...'` test in a generic method, or a context flag bolted
@@ -69,6 +83,15 @@ Ask of each change:
    (`git log -L <a>,<b>:<file>`, `git blame`): a guard like
    `if not self: return` or `with_context(active_test=False)` is often a
    past fix, and undoing it reintroduces that bug: name the commit.
+   For each guard or domain the diff adds, write the case it must still let
+   through and the case it must block. Walk the timeline: a record that
+   enters the guarded state *before* the data it waits for arrives (an
+   order confirmed, then given its pricelist; a line added to the source
+   document later), a contact under the company rather than the company, a
+   done record reopened. For a value the diff changes (a `stop`, a date range, a
+   context key), list every reader and what each uses it for: a reader that
+   uses it for another purpose (overlap, masking, filtering) than the one
+   being fixed is a behaviour change; prefer a new key for the new purpose.
 5. **Spec and scope.** Read the task (odoo.com task, PR description, the
    spec brief) and list what it asks that the diff misses or only half
    does; report these apart from the code findings. Then: does everything
@@ -94,7 +117,10 @@ Output: numbered findings, most important first. Each one: the
 small before/after, and the concrete case it protects against. Mark each
 **blocking** (wrong behaviour, data loss, access, stable-policy break),
 **should** (design, reuse, tests) or **nit** (optional; never block on
-taste), and **confirmed** or **needs verification** after the
+taste). Only Tier A can be blocking: the diff breaks something that
+worked, crashes, loses data, opens access or breaks stable policy. Design,
+reuse, overkill and test shape are Tier B: should or nit, however sure you
+are. Mark each **confirmed** or **needs verification** after the
 false-positive check of `odoo-senior-dev` §4. Defects `origin/<target>`
 already has go in a separate **pre-existing** list. Close with what you
 could not review (enterprise half missing, JS not run). End with a
@@ -112,7 +138,10 @@ do not commit unless asked.
 2. **Judge each comment** against the code at the PR head, not from
    memory: read the lines it points at and test the claim (run the case,
    grep the callers). Classify:
-   - **Fix**: the reviewer is right. Propose the change.
+   - **Fix**: the reviewer is right. Propose the change, and run it
+     (the case from the comment, the module's tests) before drafting the
+     reply, above all a clever domain or expression: a fix the reviewer
+     finds wrong costs another round.
    - **Counter**: the current code is right. Give the evidence: the case
      that breaks with the suggestion, the commit or rule behind the code.
    - **Answer**: a question. Answer it, and add a code comment if the

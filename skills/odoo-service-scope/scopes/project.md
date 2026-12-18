@@ -37,9 +37,9 @@ Verified on: enterprise master, 2026-12-12. Community base: `project`, `sale_pro
 
 | Flow | Entry points |
 | --- | --- |
-| Plan, move, resize a task in the gantt | `web_gantt_write`, `plan_task_in_calendar`, `web_gantt_plan_dropped_task`, `_calculate_planned_dates`, `_compute_allocated_hours` |
+| Plan, move, resize a task in the gantt | `web_gantt_write`, `plan_task_in_calendar`, `_gantt_schedule_event` (side-panel drop), `_calculate_planned_dates`, `_compute_allocated_hours` |
 | Reschedule with dependencies (forward/backward, keep buffers) | `_web_gantt_get_valid_intervals`, `_web_gantt_move_candidates`, `_get_new_dates` |
-| Smart schedule, undo | `schedule_tasks`, `_scheduling`, `action_rollback_auto_scheduling`; `action_unschedule_task` |
+| Smart schedule, undo | `schedule_tasks`, `_scheduling`, `gantt_action_undo` → `_gantt_undo_auto_scheduling` (`web_gantt` undo); `action_unschedule_task` |
 | Warnings | `_compute_dependency_warning`, `_fetch_planning_overlap`, `_compute_leave_warning` (`project_holidays`) |
 | Gantt data and unavailabilities | `get_gantt_data`, `_gantt_unavailability` (leaves, flexible employees) |
 | Recurring tasks from a subscription | `_timesheet_create_task` override in `project_sale_subscription`; recurrence closed or cancelled with the subscription |

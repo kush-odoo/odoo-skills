@@ -32,6 +32,12 @@ from `master` alone gives wrong "fixed in" claims, so verify per branch.
    `<model_b>`), or the same file on a branch where the bug is absent
    (`git diff origin/<good_version> origin/<bad_version> -- <path>`), and list every
    difference before picking one.
+   Before proposing a fix, narrow where the bug happens and where it does
+   not (one screen only, one entry point, one record shape): the smallest
+   such set usually names the real cause. Look for an existing option,
+   widget or hook in the framework or owning module before writing a
+   workaround, and list the other code that reads any value the fix
+   changes (a `stop` date, a context key).
 4. **Check the fix on the history.** Search commits touching the area:
    - `git log -i --grep='<keywords>' -- <paths>` (subject/body)
    - `git log -S'<exact code string>' -- <path>` (pickaxe: when a line was added/removed)
@@ -48,7 +54,7 @@ from `master` alone gives wrong "fixed in" claims, so verify per branch.
    When the history search finds nothing but you know a good and a bad
    commit and have a test or shell script that shows the bug, bisect in a
    worktree, never in the user's checkout:
-   `git worktree add --detach ../bisect <bad>`,
+   `git -C <repo> worktree add --detach ../bisect <bad>`,
    then `git bisect start <bad> <good>` and `git bisect run` a script that
    runs the test (`--test-tags /<module>:<Class>.<test>`) on a throwaway DB
    and exits 125 when the module does not install at that commit. For a

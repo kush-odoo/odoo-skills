@@ -42,7 +42,7 @@
 
 ## 3. Lifecycle hook migration
 
-1. **`onPatched` narrowing (section 22) to `useEffect` / `useOnChange`**
+1. **`onPatched` narrowing to `useEffect` / `useOnChange`**
    - Rule: Owl 3 fires `onPatched` only when the component's own DOM is patched.
    - Symptom: code using `onPatched` to detect a changed `this.model.root.resId`,
      prop or state value stops firing when the change only touched a child

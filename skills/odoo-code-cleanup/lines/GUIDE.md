@@ -84,7 +84,10 @@ The per-language catalogs of concrete categories (IDs `PY-`, `JS-`, `XML-`,
 
 ## Choosing the files to read
 
-Load only what the task needs:
+Load only what the task needs. The categories files are 6-8k tokens each:
+for a scanner hit or one category, grep its id (`rg -n "^### PY-07" <file>`)
+and read that section's line range, not the whole file. Read a whole file
+only for a full audit of that file type, and only once per session.
 
 - `lines/references/categories_python.md`: when scanning `.py` files.
 - `lines/references/categories_js.md`: when scanning `static/src` JS or Owl templates.

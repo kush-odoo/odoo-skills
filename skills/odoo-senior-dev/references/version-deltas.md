@@ -15,7 +15,7 @@ Rules (how to write a view, a test, a query) stay with their owners:
 | --- | --- | --- | --- | --- | --- |
 | SQL constraints | `_sql_constraints` | `_sql_constraints` | `models.Constraint(...)` class attribute (`odoo/orm/table_objects.py`) | same as 19 | `git grep -n "class Constraint" <br> -- odoo/orm/table_objects.py` |
 | Domains | `odoo.osv.expression` | same | `Domain` (`odoo/orm/domains.py`, `&` `\|` `~`); `osv/expression.py` still there | `osv/expression.py` removed | `git cat-file -e <br>:odoo/osv/expression.py` |
-| Grouping | `_read_group` returns tuples; public `read_group` returns dicts | same | same | check `read_group` on the branch before assuming its shape | `git grep -n "def read_group" <br> -- odoo/orm/models.py odoo/models.py` |
+| Grouping | `_read_group` returns tuples; public `read_group(domain, fields, groupby, ..., lazy)` returns dicts | same | same, plus `formatted_read_group` (dicts) in `addons/web/models/models.py` | public `read_group` takes `_read_group`'s signature (`groupby`, `aggregates`, `having`, `order`) and returns `list[tuple]`; dicts come from `formatted_read_group` | `git grep -n "def read_group\|def formatted_read_group" <br> -- odoo/orm/models.py odoo/models.py addons/web/models/models.py` |
 | SQL-backed compute | none | none | none | `compute_sql` (`odoo/orm/`) | `git grep -c compute_sql <br> -- odoo/orm/` |
 | Raw SQL builder | `odoo.tools.SQL` | same | same | same | `odoo/tools/sql.py` |
 | `@api.private` | `odoo/api.py` | `odoo/api.py` | `odoo/orm/decorators.py` | same as 19 | — |

@@ -41,6 +41,11 @@ Paths inside a mode's `references/` files are relative to that mode's folder.
   does not keep code alive, but the tests must be listed with the finding.
 - A scanner or grep hit is a candidate, not a finding. Report evidence and a
   confidence, and never edit files unless the user asks for the cleanup.
+- Read the current version from the repo, never assume it, and get the
+  minimum supported version from the user. Without it, version gates and
+  compat shims are Low confidence, never dead.
+- Read `lines/references/false_positives.md` before reporting any line
+  finding.
 
 `methods/AUTHORING.md` and `lines/EVIDENCE.md` are for maintaining the
 scripts; an audit does not need them.

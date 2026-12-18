@@ -5,7 +5,7 @@ through the business case it serves. `SN-1`, `Product A`, `Test Partner` or
 `foo` tell them nothing, and they hide the edge cases that only show up with
 real units, real quantities and real roles. Every example a skill produces
 (testing description, checklist values, acceptance criteria, repro steps,
-QA seed data, video captions, commit body steps, test data) follows the three
+data you create in a browser check, video captions, commit body steps, test data) follows the three
 steps below.
 
 ## The three steps
@@ -85,7 +85,7 @@ natural, and keep it for the whole task.
 
 `SN-1`, `LOT1`, `Product A`/`B`, `Test Product`, `Partner X`, `Test
 Partner`, `Customer 1`, `User 1`, `Company A`, `foo`/`bar` in a business
-sentence, `Lorem ipsum`, `123` as a price, `Demo`. Check a testing
+sentence, `Lorem ipsum`, `123` as a price, `Demo`, and test-run markers that make data look bot-made (`qa_sales_a`, a `qa_db` database, a `[QA-SEED]` prefix, a "QA Customer"). Check a testing
 description, brief or checklist for these before handing it over.
 
 ## Example: before and after
