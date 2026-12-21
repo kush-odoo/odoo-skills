@@ -184,10 +184,12 @@ description: >-
 <h2>Install</h2>
 <div class="two">
 <div>
-<p>The skills point to each other and to the official ones, so install all eleven together. Restart the session afterwards.</p>
+<p>The skills point to each other, to the official ones and to the three test skills of <a href="https://github.com/kush-odoo/odoo-test-guideline">odoo-test-guideline</a> (whether to test and at which level, a check of changed tests, pruning), so install all fourteen together. Restart the session afterwards.</p>
 <div class="box"><button class="copy" type="button">Copy</button><pre><code>git clone https://github.com/kush-odoo/odoo-skills.git ~/src/odoo-skills
+git clone https://github.com/kush-odoo/odoo-test-guideline.git ~/src/odoo-test-guideline
 mkdir -p ~/.claude/skills
 ln -s ~/src/odoo-skills/skills/* ~/.claude/skills/
+ln -s ~/src/odoo-test-guideline/skills/* ~/.claude/skills/
 ln -s ~/src/odoo/skills/odoo-* ~/.claude/skills/</code></pre></div>
 <p class="note">Change <code>~/src/odoo</code> to wherever your odoo checkout is. To update later, run <code>git -C ~/src/odoo-skills pull</code>.</p>
 </div>
@@ -335,7 +337,7 @@ const skills=[
    nums:[["2","dead methods found"],["66","overridden names checked"],["20","registry entries checked"],["13","routes checked"]],
    body:"<p>One wizard method had never been reachable from the UI and would have crashed if called, because it called a method that does not exist. Another one only extended a base method that lost its last caller in a 2020 merge.</p><p>Just as useful was what it kept: four methods that look unused but are called through <code>hasattr</code>, a mail hook or a website mixin. And one route with no internal link that is the entry point for the Outlook and Gmail add-ins.</p>",
    tr:"Find dead code in helpdesk and the modules that depend on it."},
-  {n:"odoo-senior-dev",what:"The habits behind \"done\": prove it with a command in the same turn and quote the result, write the regression test first and show it fails without the fix, choose the lowest test level that shows the behaviour, test invariants over edge values, check every finding for false positives, measure before optimizing.",
+  {n:"odoo-senior-dev",what:"The habits behind \"done\": prove it with a command in the same turn and quote the result, write the regression test first and show it fails without the fix (odoo-test-guideline picks the level), test invariants over edge values, check every finding for false positives, measure before optimizing.",
    why:"Too many \"should work now\" answers, and regression tests that stayed green with the fix reverted. This one loads by itself whenever code is written or fixed.",
    ex:"Planning: highlight free slots in the Gantt view",
    body:"<p>To check the tests really cover the free-slot computation, it broke the code on purpose three ways (ignore booked shifts, ignore leaves, change the 100% threshold to 50%) and checked that a test fails each time. A test that stays green when the code breaks proves nothing.</p>",

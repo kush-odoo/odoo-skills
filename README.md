@@ -4,7 +4,10 @@ Six agent skills for day-to-day Odoo development: bug analysis, dead-code
 cleanup, senior review, "prove it" habits, Owl 3 migration specs, and a domain expert for the services apps. They
 sit on top of the official Odoo skills that ship in the `odoo` repo
 (`odoo/skills/`: `odoo-git`, `odoo-guidelines`, `odoo-review`,
-`odoo-security`, `odoo-web-guidelines`).
+`odoo-security`, `odoo-web-guidelines`). For tests they rely on the three
+skills of [odoo-test-guideline](https://github.com/kush-odoo/odoo-test-guideline):
+`odoo-test-guideline` (whether to test and at which level), `odoo-test-check`
+and `odoo-test-pruning`.
 
 A guided tour of the skills, how to write your own, and day-to-day Claude Code
 tips: <https://kush-odoo.github.io/odoo-skills/> (source: `docs/index.html`).
@@ -19,15 +22,15 @@ reads that format.
 | --- | --- | --- |
 | [`odoo-bug-analysis`](skills/odoo-bug-analysis/SKILL.md) | Is a reported bug real, what is the root cause, which version brought it, is it fixed and in which commit on each branch. Also lists related bugs a fix could miss, and debugs a value step by step at runtime. | "Here is the ticket and traceback. Does this bug exist on 18.0 and master, and what is the root cause?" |
 | [`odoo-code-cleanup`](skills/odoo-code-cleanup/SKILL.md) | Finds dead methods, overrides, `patch()` members, routes and registry entries, then obsolete lines inside live code (always-true guards, stale version gates, unused props, SCSS rules). Ships scanners for Python, XML, Owl templates and SCSS. | "Find dead code in `helpdesk` and the modules that depend on it." |
-| [`odoo-senior-dev`](skills/odoo-senior-dev/SKILL.md) | Habits for implementing and fixing: prove it with a command before saying done, write the regression test first and show it fails without the fix, test invariants, check findings for false positives, measure before optimizing. | Loads on its own while fixing; or "Is this test actually proving the fix?" |
+| [`odoo-senior-dev`](skills/odoo-senior-dev/SKILL.md) | Habits for implementing and fixing: prove it with a command before saying done, write the regression test first and show it fails without the fix (the test level comes from `odoo-test-guideline`), test invariants, check findings for false positives, measure before optimizing. | Loads on its own while fixing; or "Is this test actually proving the fix?" |
 | [`odoo-review-plus`](skills/odoo-review-plus/SKILL.md) | The design questions a senior reviewer asks after the house-rule review: is it hacky or overkill, can it reuse something, does it belong in this task, will it forward-port. Also triages PR review comments into fix / counter / answer and drafts replies. Bundles ast-grep rules for Odoo. | "Senior review of my branch against master." or "Here are the review comments on PR 123456, which ones are right?" |
 | [`odoo-service-scope`](skills/odoo-service-scope/SKILL.md) | Domain expert for the services scope (enterprise 20.0 and master): Planning, Field Service on shifts, Helpdesk, Timesheets, Project enterprise and their 63 bridge modules. One guide per sub-scope with the flows, invariants, the traps that keep producing bugs, what else to check when you change something and which tests to run. Its scripts relearn the scope from the current code: module and override map, a digest of what every test and tour checks, fix history by theme, and a drift check that confirms every name a guide uses still exists. | "Planning users without HR rights get an AccessError on Publish & Send." or "Which tests do I run after changing allocated hours?" |
 | [`owl2-to-owl3-migration-architect`](skills/owl2-to-owl3-migration-architect/SKILL.md) | Audits a module's `static/src` and writes an Owl 3 migration spec with `file:line` pointers: services to plugins, `useState` to signals and computed, lifecycle and props changes. | "Audit `planning/static/src` and write the Owl 3 migration spec." |
 
 ## Install
 
-The skills reference each other and the official Odoo skills, so install
-all of them together.
+The skills reference each other, the official Odoo skills and the test
+skills, so install all of them together.
 
 Claude Code, for you in every project:
 
@@ -35,6 +38,9 @@ Claude Code, for you in every project:
 git clone https://github.com/kush-odoo/odoo-skills.git ~/src/odoo-skills
 mkdir -p ~/.claude/skills
 ln -s ~/src/odoo-skills/skills/* ~/.claude/skills/
+# the test skills
+git clone https://github.com/kush-odoo/odoo-test-guideline.git ~/src/odoo-test-guideline
+ln -s ~/src/odoo-test-guideline/skills/* ~/.claude/skills/
 # the official Odoo skills, from your odoo checkout
 ln -s <path to odoo>/skills/odoo-* ~/.claude/skills/
 ```

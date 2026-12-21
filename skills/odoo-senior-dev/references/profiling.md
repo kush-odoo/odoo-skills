@@ -87,16 +87,16 @@ no-commit rule is `odoo-guidelines` (`guidelines/orm.md`). What is left:
   (or `records.flush_recordset()`) before reading or writing with SQL, and
   `env.invalidate_model([...])` after an SQL write, or the ORM serves stale
   values and later overwrites yours.
-- Row locks in a request: keep them short. Prefer the ORM helpers on 19 and
-  master (`records.lock_for_update()`, `records.try_lock_for_update(limit=)`,
-  which use `SKIP LOCKED`); on 17 and 18 write `SELECT ... FOR NO KEY UPDATE
+- Row locks in a request: keep them short. **19.0+:** prefer the ORM helpers
+  (`records.lock_for_update()`, `records.try_lock_for_update(limit=)`,
+  which use `SKIP LOCKED`); **17.0-18.0:** write `SELECT ... FOR NO KEY UPDATE
   SKIP LOCKED` with `SQL()`. `NOWAIT` aborts the transaction on contention;
   core uses it only for advisory locks (`ir_cron.py`).
 - Crons over a growing table: bounded batches plus the progress API
-  (`references/version-deltas.md`, "Cron progress"). On 18,
+  (`references/version-deltas.md`, "Cron progress"). **18.0:**
   `_notify_progress(done=, remaining=)` only records progress: process one
-  batch per run and let the cron re-run while `remaining > 0`. On 19 and
-  master, `_commit_progress(processed, remaining=)` commits each batch: call
+  batch per run and let the cron re-run while `remaining > 0`. **19.0+:**
+  `_commit_progress(processed, remaining=)` commits each batch: call
   it inside the loop and stop when it returns no time left. No other
   `cr.commit()` in a cron.
 - Concurrency errors (serialization failure, lock not available) are

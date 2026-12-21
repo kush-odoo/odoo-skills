@@ -98,15 +98,16 @@ Ask of each change:
    in the diff belong in this task? A real but separate problem is
    a new task; a refactor or improvement next to a fix is a separate
    commit ([REF]/[IMP]), so it can be reviewed and reverted alone.
-6. **Forward-port.** On a stable branch: no stored field or signature
-   change, and the touched code exists on the next branches. On master, a
+6. **Forward-port.** **(stable):** no stored field or signature
+   change, and the touched code exists on the next branches. **master (20):** a
    renamed or removed field, model, xmlid or selection value, or a stored
    compute whose result changes, needs a script in the `upgrade` repo
    (`migrations/<module>/<version>/pre-*.py` or `post-*.py`): flag it when
    it is missing.
 7. **Tests.** One regression test that fails without the fix; merge tests
    that check the same thing; drop tests that only re-test the framework
-   (markup rendering, ORM basics). Prove the regression test bites with the
+   (markup rendering, ORM basics). Level and need: judge them
+   with `odoo-test-guideline`, removals with `odoo-test-pruning`. Prove the regression test bites with the
    revert check of `odoo-senior-dev` §2.3 rather than by reading it; a test
    that stays green is a finding (name the missing assertion). Check the
    Runbot builds of both repos.

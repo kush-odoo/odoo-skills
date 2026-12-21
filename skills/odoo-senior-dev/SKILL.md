@@ -4,8 +4,7 @@ description: >-
   Senior Odoo developer habits for implementing, fixing, optimizing and
   reporting: prove it with a fresh command before saying done, fixed or
   passing; write the regression test first and prove it fails when the fix
-  is reverted; pick the right test level (TransactionCase, Form, HttpCase
-  tour, HOOT); check invariants and idempotence over edge values; check
+  is reverted; check invariants and idempotence over edge values; check
   every review or security finding for false positives before reporting it;
   measure before optimizing (assertQueryCount, --log-sql, the Odoo
   profiler) and fix ORM N+1, prefetch, _read_group and heavy computes;
@@ -26,6 +25,7 @@ kit; point to them, do not restate them:
 | Topic | Owner |
 | --- | --- |
 | Coding rules, performance rules, test structure | `odoo-guidelines` (`guidelines/performance.md`, `guidelines/tests.md`) |
+| Whether to test and at which level | `odoo-test-guideline`; changed-test check: `odoo-test-check`; merging and removing tests: `odoo-test-pruning` |
 | House-rule review / design review | `odoo-review` / `odoo-review-plus` |
 | Security rules | `odoo-security` |
 | Commit message, branch, PR | `odoo-git` |
@@ -75,14 +75,12 @@ is worth something.
    `patch -R -p1 < /tmp/fix.patch`, run (must fail), `patch -p1 < /tmp/fix.patch`, run
    (must pass). Or run the test in a worktree of the base branch.
    Report both runs.
-4. Level: the lowest that shows the behaviour, through the public flow
-   (`action_confirm`, `button_validate`, a `Form`), not private helpers:
-   - model logic: `TransactionCase` calling the action, or `Form` for onchanges;
-   - client behaviour or a full UI flow: `HttpCase.start_tour`, tagged
-     `@tagged('-at_install', 'post_install')`;
-   - an Owl component: HOOT;
-   - `SingleTransactionCase` only when an expensive setup is shared by
-     read-only tests: one test's writes leak into the next.
+4. Whether to test and at which level: `odoo-test-guideline` (skip, extend or add;
+   Python, HOOT or tour); check changed test files with `odoo-test-check` before
+   committing. Whatever the level, go through
+   the public flow (`action_confirm`, `button_validate`, a `Form`), not private
+   helpers. **(≤19.0)** `SingleTransactionCase` only for read-only tests sharing
+   an expensive setup: one test's writes leak into the next.
    Reuse the test class and setup the module already has. Access behaviour
    runs as the persona, never as superuser. One test per behaviour, with
    only the setup that behaviour needs; repeated steps go in a named helper.
@@ -186,9 +184,9 @@ Applies to every finding from `odoo-review`, `odoo-review-plus`,
    record; tests, upgrade scripts, wizards that touch a few records. Still a
    finding: per-call work in an overridden `write` or `create`, tracking or
    constraints run per record, `create` in a loop.
-5. `_read_group` returns tuples. On master the public `read_group` has the
-   same signature and also returns tuples; on 17.0-19.0 it returns dicts
-   (19.0+: `formatted_read_group` for dicts). Check the branch.
+5. `_read_group` returns tuples. **master (20):** the public `read_group` has the
+   same signature and also returns tuples (**17.0-19.0:** it returns dicts;
+   **19.0+:** `formatted_read_group` for dicts). Check the branch.
 6. `@ormcache`: the key holds every input that changes the result (company,
    lang, groups), and the cache is cleared when the source changes.
 7. A new index only with `EXPLAIN ANALYZE` before and after.

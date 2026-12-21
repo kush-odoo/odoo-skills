@@ -45,7 +45,7 @@ screen: follow the JavaScript section (props, field widget, sample data).
    `context`/`props`. Grep where a key is set and where it is read.
 2. **Observe in a real page** in a headless browser (Playwright) or the dev tools: capture
    console output and evaluate in the page:
-   `odoo.__WOWL_DEBUG__.root` gives the root component;
+   **16.0+:** `odoo.__WOWL_DEBUG__.root` gives the root component;
    `page.on("console", ...)` collects temporary `console.log` lines you
    added (remove them afterwards).
 3. **Reproduce in a HOOT test** when the case is about mock or sample data:
