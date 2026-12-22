@@ -1,6 +1,6 @@
 # Timesheets (grid, validation, timer, Assistant, billing) and the helpdesk timesheet bridges
 
-Verified on: enterprise master, 2026-12-12. Community base: `hr_timesheet`, `sale_timesheet`, `sale_project`.
+Verified on: enterprise master, 2026-12-22. Community base: `hr_timesheet`, `sale_timesheet`, `sale_project`.
 
 ## Mental model
 
@@ -30,14 +30,15 @@ Verified on: enterprise master, 2026-12-12. Community base: `hr_timesheet`, `sal
 | Reminders | crons on `res.company`: `_cron_timesheet_reminder_employee`, `_cron_timesheet_reminder` |
 | Merge | `hr_timesheet.merge.wizard`, `_get_timesheets_to_merge` (blocked on validated lines) |
 | Assistant | `aw.rule` (regex rules per app), `_get_assistant_odoo_models`, `_get_aw_timesheet_fields_specification`, calendar events (`timesheet_grid_calendar`, `_get_assistant_events_getters`), helpdesk tickets (`helpdesk_timesheet`) |
-| Billing | `_compute_so_line`, `_get_invoiced_timesheet_domain`, `get_kpi_data`, `_get_leaderboard_data`; delivered quantity on the order line (`_timesheet_compute_delivered_quantity_domain`) |
+| Billing | `_compute_so_line`, `_get_invoiced_timesheet_domain`, `get_kpi_data` (**20.2+:** shown by a banner view, `get_timesheet_banner_data`), `_get_leaderboard_data`; delivered quantity on the order line (`_timesheet_compute_delivered_quantity_domain`) |
 | Tickets | `helpdesk_ticket_id` on the line (`helpdesk_timesheet`): project, analytic account and company follow the ticket; `helpdesk_sale_timesheet` gives the ticket a sale order line (`_compute_sale_line_id`) that its timesheets bill on |
 
 ## Invariants
 
 - A validated line cannot be changed or deleted by a non-approver; nothing on or before the employee's
   `last_validated_timesheet_date` can be edited by them.
-- An approver validates their team's lines, not their own; managers validate all.
+- An approver validates their team's lines, not their own; managers validate all. **20.2+:** the approver's
+  backups can too, if they have the approver group.
 - With "approved only" invoicing, unvalidated lines are never invoiced; an invoiced line keeps its order line.
 - Rounding: apply the minimum duration first, then round up to the step.
 - A line's project, task, ticket and company stay consistent: moving the task or ticket moves the line, or

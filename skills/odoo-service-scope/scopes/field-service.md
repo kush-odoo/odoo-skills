@@ -1,7 +1,8 @@
 # Field Service (on planning shifts)
 
-Verified on: enterprise master, 2026-12-12; the module set matches 20.0. Read `planning.md` first: an
-intervention is a shift, so every planning trap applies here too.
+Verified on: enterprise master, 2026-12-22; 20.0 has the same modules
+(**20.1+:** also `planning_field_service_product`). Read `planning.md` first: an intervention is a shift, so
+every planning trap applies here too.
 
 ## Mental model
 

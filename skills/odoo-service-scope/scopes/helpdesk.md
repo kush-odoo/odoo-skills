@@ -1,6 +1,6 @@
 # Helpdesk
 
-Verified on: enterprise master, 2026-12-12 (module list also valid for 20.0).
+Verified on: enterprise master, 2026-12-22 (module list also valid for 20.0).
 Timesheet bridges (`helpdesk_timesheet`, `helpdesk_sale_timesheet`) are in `timesheet.md`; field service
 interventions from tickets in `field-service.md`.
 
@@ -38,7 +38,7 @@ interventions from tickets in `field-service.md`.
 | Stage change, close, rate | `write` on the ticket (close_date), stage templates, `_send_ticket_rating_mail`; customer closes from portal (`/my/ticket/close/...`) |
 | Auto-close inactive tickets | cron -> `_cron_auto_close_tickets` (reminder first, only from the team's chosen stages) |
 | After-sales | refund: `account.move.reversal` from the ticket (`helpdesk_account`); return: `stock.return.picking.helpdesk` (`helpdesk_stock`); replacement `action_create_replacement`; repair `action_repair_order_form` (`helpdesk_repair`); coupon or gift card wizards (`helpdesk_sale_loyalty`) |
-| Convert ticket <-> task | `action_convert_to_task`, `action_convert_to_ticket` (`project_helpdesk`; sale line kept with `helpdesk_sale_timesheet`) |
+| Convert ticket <-> task | `action_convert_to_task`, `action_convert_to_ticket` (`project_helpdesk`; sale line kept with `helpdesk_sale_timesheet`); **20.2+:** unvalidated timesheets move along if the target project, or the team's, has timesheets on (`_convert_tickets_to_tasks`, `_convert_tasks_to_tickets`) |
 | Reports | ticket analysis and SLA analysis reports (hours open, success rate) |
 
 ## Invariants
@@ -103,7 +103,7 @@ interventions from tickets in `field-service.md`.
   `test_helpdesk_sla.py`; portal in `test_helpdesk_portal.py`; ratings in `test_helpdesk_rating.py`.
 - Run: `--test-tags /helpdesk,/helpdesk_holidays,/website_helpdesk` plus the bridges your change reaches
   (`scope_map.py helpdesk --overrides`).
-- Tours: `helpdesk_tour`, `helpdesk_search_ticket_on_portal_tour`, `website_helpdesk_duplicate_ticket_tour`,
+- Tours: `helpdesk_tour` (**20.1+:** no test runs it, walk it by hand), `helpdesk_search_ticket_on_portal_tour`, (**20.1+:** `website_helpdesk_duplicate_ticket_tour`),
   livechat chatbot tours.
 - Find a flow's test: `test_flows.py helpdesk --grep <sla|assign|portal|visibility|close|rating|mail>`.
 

@@ -4,10 +4,10 @@ Six agent skills for day-to-day Odoo development: bug analysis, dead-code
 cleanup, senior review, "prove it" habits, Owl 3 migration specs, and a domain expert for the services apps. They
 sit on top of the official Odoo skills that ship in the `odoo` repo
 (`odoo/skills/`: `odoo-git`, `odoo-guidelines`, `odoo-review`,
-`odoo-security`, `odoo-web-guidelines`). For tests they rely on the three
+`odoo-security`, `odoo-web-guidelines`). For tests they rely on the two
 skills of [odoo-test-guideline](https://github.com/kush-odoo/odoo-test-guideline):
-`odoo-test-guideline` (whether to test and at which level), `odoo-test-check`
-and `odoo-test-pruning`.
+`odoo-test-guideline` (whether to test and at which level) and `odoo-test-check`
+(checks the changed tests, finds the ones to merge or drop).
 
 A guided tour of the skills, how to write your own, and day-to-day Claude Code
 tips: <https://kush-odoo.github.io/odoo-skills/> (source: `docs/index.html`).

@@ -38,9 +38,21 @@ a grep for old syntax; they only show up once you understand what the code does.
 
 ### Phase 1: Core concept and structural analysis
 
-1. Optionally get a first pass of mechanical hits (heuristic, regex-based):
-   `python3 <skill-dir>/scripts/scan_owl2_migration.py <addon>/static/src`
-   It only produces candidates. Read each hit in context before keeping it:
+1. Odoo ships the mechanical conversion. From a 20.0+ checkout, on a copy or a
+   clean tree of the addon:
+   `PYTHONPATH=. python3 odoo/cli/upgrade_code.py --script owl3-migration --glob '<addon>/**/*' --addons-path <folder holding the addon>`,
+   then read `git diff`. Not through `odoo-bin`: that also rewrites the addon of
+   the same name in the checkout. Exit code 1 without a traceback only means that
+   files changed; `--dry-run` prints its file list only in a terminal.
+   The result does not run yet: nothing implements the `t-custom-ref` and
+   `t-custom-model` it writes, and some names it imports are not exported
+   (`useRef`, `useComponent`, `onRendered`, `useChildSubEnv` and
+   `useExternalListener` of `@web/owl2/utils`, a few plugins). Check every import
+   it adds on the target branch. The spec covers these, `static props`, and the
+   six dimensions below.
+   Without such a checkout, get candidates with
+   `python3 <skill-dir>/scripts/scan_owl2_migration.py <addon>/static/src`.
+   Read each hit in context before keeping it:
    a flagged getter may not be reactive UI state, and a registry `.add(` only
    matters as a smell when it runs inside a service `start()`.
 2. Read the module's `static/src/**` and analyze six dimensions:

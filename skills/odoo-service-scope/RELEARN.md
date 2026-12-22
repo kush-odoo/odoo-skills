@@ -1,7 +1,7 @@
 # Relearn a scope
 
-Use this when `drift_check.py` reports missing names, when a guide's "Verified on" line is older than the
-branch you are on, when a new module joins the scope, or to write a guide that does not exist yet.
+Use this when `drift_check.py` reports missing names, when a commit since the guide's "Verified on" date
+contradicts it, when a new module joins the scope, or to write a guide that does not exist yet.
 Everything runs read-only on the current checkout.
 
 ## 1. See what moved
@@ -46,6 +46,7 @@ git -C <enterprise> show <hash>                                   # the diff and
 Keep the same sections: Mental model, (Working time or the scope's core mechanism), Flows, Invariants,
 Traps, If you touch ... also check, Tests, Versions. Rules:
 - Behaviour and rules first; method names only as pointers in backticks, so drift_check can verify them.
+- Put `**20.2+:**` before the names only newer branches have: `drift_check.py` skips them on older ones.
 - Every trap says how to avoid it and which test proves it.
 - Do not copy line numbers into a guide: they go stale first.
 - Update the "Verified on" line with the branch and date.

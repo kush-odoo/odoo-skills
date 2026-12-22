@@ -1,19 +1,14 @@
 ---
 name: odoo-senior-dev
 description: >-
-  Senior Odoo developer habits for implementing, fixing, optimizing and
-  reporting: prove it with a fresh command before saying done, fixed or
-  passing; write the regression test first and see it fail without the
-  fix; check invariants and idempotence over edge values; check
-  every review or security finding for false positives before reporting it;
-  measure before optimizing (assertQueryCount, --log-sql, the Odoo
-  profiler) and fix ORM N+1, prefetch, _read_group and heavy computes;
-  record design decisions in the commit body, PR or task; check what changed
-  between 17.0 and master before writing an API. Use whenever you
-  implement or fix something in an Odoo addon, are about to say a change
-  works, write or fix a test, judge whether a finding is real, or look at
-  why Odoo code is slow, even if the user does not ask for verification,
-  tests or profiling.
+  Senior Odoo developer habits: prove it with a fresh command before saying
+  done, fixed or passing; regression test first, red without the fix;
+  invariants and edge values; false-positive check on every finding; measure
+  before optimizing (query count, N+1, profiler); what changed between 17.0
+  and master. Use whenever you implement or fix something in an Odoo addon,
+  are about to say a change works, write or fix a test, judge whether a
+  finding is real, or look at why Odoo code is slow, even if nobody asks for
+  proof.
 ---
 
 # Odoo senior dev
@@ -129,10 +124,12 @@ values.
    | Unreachable from any entry point | drop |
    | Already works, framework covers it (a record rule, `active_test`) | at most one assertion, no code |
 
-   Before adding a filter, a domain or a second query, check that the
+7. Before adding a filter, a domain or a second query, check that the
    framework does not already do it: an o2m/m2m read applies the comodel's
    record rules, so `user.resource_ids` already lists only the allowed
-   companies' records.
+   companies' records. Before proposing a `write` override, a query or RPC on
+   every load, or a stored field, give the lighter option (a compute, a
+   domain, data already loaded) and why it is not enough.
 
 ## 4. False-positive check before reporting a finding
 
@@ -165,11 +162,10 @@ Applies to every finding from `odoo-review`, `odoo-review-plus`,
    - slow button: profile that one call;
    - slow cron: batching and `search([])` without a limit;
    - stuck worker: a stack dump (`references/profiling.md`).
-3. Usual causes (rules in `guidelines/performance.md`): an ORM call inside a
-   loop over records; `browse(id)` one at a time; a non-stored compute or
-   `display_name` that searches per list row; a stored compute with
-   far-reaching `depends`; `filtered()` where a domain would do;
-   `search([])` with no limit on a growing model in a request path.
+3. Usual causes: those of `guidelines/performance.md`, plus a non-stored
+   compute or `display_name` that searches per list row, a stored compute with
+   far-reaching `depends`, and `search([])` with no limit on a growing model in
+   a request path.
    To list the loop candidates in a module, run the ast-grep rule
    `odoo-orm-call-in-loop` (`odoo-review-plus/ast-grep/README.md`); each hit is a lead
    for item 4, not a finding.
@@ -178,18 +174,12 @@ Applies to every finding from `odoo-review`, `odoo-review-plus`,
    record; tests, upgrade scripts, wizards that touch a few records. Still a
    finding: per-call work in an overridden `write` or `create`, tracking or
    constraints run per record, `create` in a loop.
-5. `_read_group` returns tuples. **master (20):** the public `read_group` has the
-   same signature and also returns tuples (**17.0-19.0:** it returns dicts;
-   **19.0+:** `formatted_read_group` for dicts). Check the branch.
-6. `@ormcache`: the key holds every input that changes the result (company,
+5. `@ormcache`: the key holds every input that changes the result (company,
    lang, groups), and the cache is cleared when the source changes.
-7. A new index only with `EXPLAIN ANALYZE` before and after.
-8. Re-measure the same way, one change at a time. A change that does not
+6. A new index only with `EXPLAIN ANALYZE` before and after.
+7. Re-measure the same way, one change at a time. A change that does not
    move the number beyond noise is reverted.
-9. Guard the gain with an exact-budget perf test (`@warmup`, `@users`,
-   `assertQueryCount(user_x=N)`; for a model, open an existing
-   `test_performances.py` in the addons:
-   `git grep -l assertQueryCount -- '*/tests/test_performances.py'`).
+8. Guard the gain with the query budget test of `references/profiling.md`.
    Numbers go in the commit's Benchmark section (`odoo-git`); ideas tried and
    dropped go in the PR description or the task lognote.
 

@@ -1,6 +1,6 @@
 # Planning
 
-Verified on: enterprise master, 2026-12-12 (also matches 20.0 except `planning_hr_skills`, merged into `planning` on master).
+Verified on: enterprise master, 2026-12-22 (also matches 20.0, where planning_hr_skills is still a module of its own).
 
 ## Mental model
 
@@ -45,14 +45,14 @@ Verified on: enterprise master, 2026-12-12 (also matches 20.0 except `planning_h
 | Create or edit a shift, pick template or role | form/gantt, `_compute_datetime`, `_compute_role_id`, `_compute_allocated_hours` |
 | Repeat a shift | `repeat` fields on the slot -> `_inverse_repeat` -> `planning.recurrency` (`_cron_schedule_next`, `_repeat_slot`) |
 | Copy previous week, undo | `action_copy_previous_week`, `_copy_slots`, `action_rollback_copy_previous_week` |
-| Publish and send / send / unpublish | `action_planning_publish_and_send`, `action_send` (wizard `planning.send`), `action_unpublish`, `_send_planning`, `_send_slot`, `_send_shift_assigned` |
+| Publish and send / send / unpublish | `action_planning_publish_and_send`, `action_send` (wizard `planning.send`), `action_unpublish`, `_send_planning`, `_send_slot`, `_send_shift_assigned`; **20.2+:** the form's Send is "Resend Schedule" and refuses a draft |
 | Take, unassign, switch a shift (employee) | `action_self_assign`, `action_self_unassign`, `action_switch_shift`, `action_cancel_switch`; routes in `controllers/main.py` |
 | Auto plan open shifts, undo | `auto_plan_id`, `auto_plan_ids`, `_prepare_auto_plan_data`, `_auto_plan_assign_resource`, `action_rollback_auto_plan_ids` |
 | Assign from the gantt, split a shift, undo | `assign_slot`, `undo_assign_slot`, `split_pill`, `undo_split_shift` |
-| Schedule from the side panel | `action_plan_shift` (tests `planning_schedule_shift_from_side_panel_*`) |
+| Schedule from the side panel | `action_plan_shift` (tests `planning_schedule_shift_from_side_panel_*`); **20.2+:** undone with `gantt_action_undo`; `_gantt_undo_methods` lists what can be undone |
 | Gantt data, unavailabilities, progress bar | `get_gantt_data`, `_gantt_unavailability`, `_gantt_progress_bar` |
-| Conflicts and out-of-hours warnings | `_compute_overlap_slot_count`, `_compute_is_out_of_working_hours` |
-| Dashboard cards | `get_planning_dashboard_data` |
+| Conflicts and out-of-hours warnings | `_compute_overlap_slot_count`; **20.1+:** `_compute_is_out_of_working_hours` |
+| Dashboard cards | **20.1+:** `get_planning_dashboard_data` |
 | Print, ICS | `planning.slot` report, `/slot/<token>.ics`, `/planning/<token>/<token>.ics` |
 
 Sale side (`sale_planning`): confirming a sale order with a plannable service creates one **unscheduled**
@@ -136,4 +136,4 @@ Bridges that change the flows:
 - 19.0 and older: no field service on planning (field service is `industry_fsm` on project tasks).
 - saas-19.2 to 20.0: field service moves onto shifts; several bridges arrive one by one (`scope_map.py` on the
   target branch tells which exist).
-- master: `planning_hr_skills` merged into `planning`; skills fields on resources live in planning.
+- 20.1+: planning_hr_skills is merged into `planning`; skills fields on resources live in planning.

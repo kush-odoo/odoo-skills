@@ -27,7 +27,8 @@ shared framework code or stored fields. It replaces `odoo-review` and senior
 mode; any doubt about the limits means the full review.
 
 1. Read the diff with the whole functions around it.
-2. Does it do what the ticket asks, and only that?
+2. Does it do what the ticket asks, and only that? Is there a smaller way
+   (one path, an existing helper or option)?
 3. Which input or state breaks it: empty or multi-record, `0`, another company?
 4. Who else uses what changed: overrides, callers, views (`git grep` the name)?
 5. Is there a test that fails without it, or a stated reason for none?
@@ -93,8 +94,12 @@ Ask of each change:
    (`<module_a>_<module_b>`).
 4. **Behaviour.** What changes for existing records, other entry points
    (create, write, import, copy, onchange, RPC) and other companies. A
-   refactor must not change behaviour: say how that was checked. A
-   refactor that needs an existing test changed is a behaviour change.
+   refactor must not change behaviour: say how that was checked. In its
+   tests, changed calls, imports or locations are fine; a changed expected
+   value or a dropped assertion is a behaviour change.
+   When standard or shared code replaces custom code, list what the old code
+   selected (domain, `filtered`, states, types) and where the new path keeps
+   each; a dropped case is the PO's call.
    Before proposing to remove or rewrite an existing line, read its history
    (`git log -L <a>,<b>:<file>`, `git blame`): a guard like
    `if not self: return` or `with_context(active_test=False)` is often a
@@ -116,8 +121,10 @@ Ask of each change:
    commit ([REF]/[IMP]), so it can be reviewed and reverted alone.
 6. **Forward-port.** **(stable):** no stored field or signature
    change, and the touched code exists on the next branches. **master (20):** a
-   renamed or removed field, model, xmlid or selection value, or a stored
-   compute whose result changes, needs a script in the `upgrade` repo
+   renamed or removed field, model, xmlid or selection value, a field whose
+   type changes, a module merged, renamed or moved, a setting moved to
+   another module, or a stored compute whose result changes, needs a script
+   in the `upgrade` repo
    (`migrations/<module>/<version>/pre-*.py` or `post-*.py`): flag it when
    it is missing.
 7. **Tests.** One regression test that fails without the fix; merge tests
@@ -161,7 +168,9 @@ do not commit unless asked.
      reply, above all a clever domain or expression: a fix the reviewer
      finds wrong costs another round.
    - **Counter**: the current code is right. Give the evidence: the case
-     that breaks with the suggestion, the commit or rule behind the code.
+     that breaks with the suggestion, the commit or rule behind the code,
+     where standard already does it (`git grep`). For the user, not in the
+     reply: the reviewer's strongest comeback and its answer, one line each.
    - **Answer**: a question. Answer it, and add a code comment if the
      next reader would ask the same.
    - **Out of scope**: valid but separate; propose a follow-up task.
@@ -170,9 +179,13 @@ do not commit unless asked.
    Before agreeing, check the suggestion on the PR's target branch: an API
    that exists only in master is wrong on a stable-branch PR (`odoo-review` Version
    traps). If it contradicts a decision the user already made, ask the user first.
-3. **Show** a table: comment, verdict, one-line reason; then the drafted
+3. **Show** a table: comment, verdict, one-line reason (for a real bug, also
+   the check above that should have caught it, or "none"); then the drafted
    replies: short, plain, factual.
-4. **Apply** the agreed fixes, run the module's tests, and propose amend
+4. **Apply** the agreed fixes, then grep each fixed pattern in the whole PR
+   diff (every commit, the mirrored path, the tests) and fix those hits too;
+   outside the diff, follow the table of `odoo-senior-dev` §3. Run the
+   module's tests, and propose amend
    vs fixup commit (`odoo-git`). Never post a reply or push without
    the user's go: both are visible to the reviewer at once. Once the user says go,
    post each reply in its own thread

@@ -1,15 +1,13 @@
 ---
 name: odoo-service-scope
 description: >-
-  Domain expert for the Odoo services scope (enterprise 20.0 and master): Planning and its sale, rental, POS,
-  subscription and WhatsApp bridges; Field Service on planning shifts; Helpdesk with its website, livechat,
-  SLA and after-sales (refund, return, repair, coupon) modules; Timesheets (grid, validation, timer,
-  Timesheet Assistant, billing) and the helpdesk timesheet bridges; Project enterprise (gantt scheduling,
-  holidays, budget, assets, payroll, subscription, renting, appointment). Explains how each flow works, the
-  traps that keep producing bugs, what else to check when you change something, and which tests to run;
-  ships scripts to relearn the scope from the current code. Use for any bug, feature, review, test or
-  forward-port touching planning, shifts, interventions, helpdesk tickets, SLA, timesheets, the timer,
-  project gantt or any module listed in scripts/scopes.json.
+  Domain guides for the Odoo services apps (enterprise 20.0 and master):
+  Planning, Field Service, Helpdesk, Timesheets, Project enterprise and their
+  bridge modules. How each flow works, the traps that keep producing bugs,
+  what else a change touches, which tests to run. Use for any bug, feature,
+  review, test or forward-port touching planning, shifts, interventions,
+  helpdesk tickets, SLA, after-sales, timesheets, the timer, the project gantt
+  or a module listed in scripts/scopes.json.
 ---
 
 # Odoo services scope
@@ -67,11 +65,12 @@ The code changes; the scripts read it fresh. All are read-only, stdlib, and take
 | Who overrides which method | `scope_map.py <scope> --overrides`, `scope_map.py --method <name>` |
 | What the tests and tours say the flows are | `test_flows.py <scope or module> [--grep word] [--full]` |
 | Where bugs keep happening, by theme | `fix_patterns.py <scope> [--grep word] [--since "1 year ago"]` |
-| Is this guide still true on my branch | `drift_check.py [scopes/<guide>.md]` |
+| Is this guide still true on my branch | `drift_check.py [scopes/<guide>.md]` (names only) |
+| What landed since its "Verified on" date | `git -C <enterprise> log origin/master --since='<date> 00:00' --no-merges --format='%h %cs %s' -- 'planning*'` (patterns: table above): read the messages about your flow, skip `[I18N]` and `[CLN]` |
 
 Checkouts are found through `$ODOO_ENTERPRISE` and `$ODOO_SRC`, else `~/Workspace/{enterprise,odoo}` or
-`~/src/...`. When `drift_check.py` reports missing names, or a guide's "Verified on" line is older than the
-branch you work on, follow `RELEARN.md` for that guide before trusting it.
+`~/src/...`. When `drift_check.py` reports missing names, or one of those commits contradicts the guide, follow
+`RELEARN.md` for that guide before trusting it.
 
 ## How to use a guide on a task
 
