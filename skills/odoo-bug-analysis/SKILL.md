@@ -41,7 +41,6 @@ Paths in a guide are given from this skill's folder
 - Anything that moves HEAD (bisect, checking out an old commit) runs in a
   detached worktree, never in the user's checkout:
   `git -C <repo> worktree add --detach ../<name> <commit>`.
-  Remove it afterwards.
 - Say what you read in code versus what you ran. Never write "reproduced"
   for a code reading, and never present a suspicion as a fact.
 - Customer data from a ticket or database dump never goes into a report,
@@ -55,4 +54,4 @@ Paths in a guide are given from this skill's folder
   `<error>` from `<model>` to `<related model>`"): a fix that keeps moving the
   error means the root cause is wrong.
 - Offer a fix or tests at the end; do not apply them unprompted. For a
-  regression test, follow `odoo-senior-dev` §2 (test first, revert check).
+  regression test, follow `odoo-senior-dev` §2 (test first).

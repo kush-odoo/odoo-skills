@@ -17,7 +17,23 @@ description: >-
 
 `odoo-review` checks the house rules file by file. This skill asks the
 questions a senior reviewer asks about the *design*. Run `odoo-review`
-first when the change is not yet reviewed, then this.
+first when the change is not yet reviewed, then this, except for a small diff:
+
+## Quick pass (small diff)
+
+For about 30 changed lines or fewer outside tests, one concern, and nothing
+touching access rules, `sudo()`, controllers, raw SQL, money or quantities,
+shared framework code or stored fields. It replaces `odoo-review` and senior
+mode; any doubt about the limits means the full review.
+
+1. Read the diff with the whole functions around it.
+2. Does it do what the ticket asks, and only that?
+3. Which input or state breaks it: empty or multi-record, `0`, another company?
+4. Who else uses what changed: overrides, callers, views (`git grep` the name)?
+5. Is there a test that fails without it, or a stated reason for none?
+
+Open a guideline section only for a rule you are unsure about. Report the
+findings in the senior-mode format, or "quick pass: nothing found".
 
 ## Senior mode
 
@@ -107,8 +123,9 @@ Ask of each change:
 7. **Tests.** One regression test that fails without the fix; merge tests
    that check the same thing; drop tests that only re-test the framework
    (markup rendering, ORM basics). Level and need: judge them
-   with `odoo-test-guideline`, removals with `odoo-test-pruning`. Prove the regression test bites with the
-   revert check of `odoo-senior-dev` §2.3 rather than by reading it; a test
+   with `odoo-test-guideline`, removals with `odoo-test-check`. Prove the regression test bites with the
+   revert check of `odoo-senior-dev` §2.3 rather than by reading it, unless
+   its red run before the fix is already on record; a test
    that stays green is a finding (name the missing assertion). Check the
    Runbot builds of both repos.
 8. **Comments and docstrings.** Short and human; say why, not what.

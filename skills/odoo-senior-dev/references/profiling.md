@@ -63,7 +63,7 @@ flame graph at `/web/speedscope/<id>`.
 
 `py-spy dump --pid <pid>` or `py-spy record -o
 /tmp/flame.svg --pid <pid>`. py-spy may not be
-installed and may need ptrace rights; installing it is the user's call.
+installed here and may need ptrace rights; installing it is the user's call.
 
 `--dev` (`access, qweb, reload, xml`) holds debug aids only; none of them
 profiles.

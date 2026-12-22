@@ -3,8 +3,8 @@ name: odoo-senior-dev
 description: >-
   Senior Odoo developer habits for implementing, fixing, optimizing and
   reporting: prove it with a fresh command before saying done, fixed or
-  passing; write the regression test first and prove it fails when the fix
-  is reverted; check invariants and idempotence over edge values; check
+  passing; write the regression test first and see it fail without the
+  fix; check invariants and idempotence over edge values; check
   every review or security finding for false positives before reporting it;
   measure before optimizing (assertQueryCount, --log-sql, the Odoo
   profiler) and fix ORM N+1, prefetch, _read_group and heavy computes;
@@ -25,7 +25,7 @@ kit; point to them, do not restate them:
 | Topic | Owner |
 | --- | --- |
 | Coding rules, performance rules, test structure | `odoo-guidelines` (`guidelines/performance.md`, `guidelines/tests.md`) |
-| Whether to test and at which level | `odoo-test-guideline`; changed-test check: `odoo-test-check`; merging and removing tests: `odoo-test-pruning` |
+| Whether to test and at which level | `odoo-test-guideline`; changed-test check, where a test belongs, merging and removing tests: `odoo-test-check` |
 | House-rule review / design review | `odoo-review` / `odoo-review-plus` |
 | Security rules | `odoo-security` |
 | Commit message, branch, PR | `odoo-git` |
@@ -45,7 +45,7 @@ kit; point to them, do not restate them:
    | Tests pass | `--test-tags` summary `0 failed, 0 error(s) of N tests` with N > 0 and your test's name in the log (0 tests means a silent skip) |
    | Module loads | `-u <module> --stop-after-init`, no ERROR or Traceback |
    | Bug fixed | the reported steps replayed: shell script, tour, or a browser replay |
-   | Regression test is valid | the revert check, section 2 |
+   | Regression test is valid | its red run without the fix, section 2 |
    | Lint clean | a linter run on the changed lines only, and its findings |
    | JS | a HOOT run (`/web/tests?headless` or the module's `test_js` tour) |
    | A subagent did X | `git diff` or a rerun shows X; its report alone is not proof |
@@ -62,30 +62,27 @@ kit; point to them, do not restate them:
 
 ## 2. Test first, and prove the test bites
 
-This section owns the order of test and fix, and the proof that the test
-is worth something.
+This section owns how a test is written and proven. Whether to test and at
+which level is `odoo-test-guideline`; `odoo-test-check` checks the result.
 
 1. Bug: write the failing test before the fix. It must fail **on the bug**
    (wrong amount, missing `AccessError`), not on setup, an import or a typo.
-   A test that is green before the fix proves nothing.
+   A test that is green before the fix proves nothing. That red run and the
+   green one after the fix are the whole proof: report both, no revert check.
 2. Feature: before each test, name the production change that would make it
    fail. One test, its code, then the next.
-3. Revert check, without any git write:
+3. Revert check, only when the test was written or changed after the fix, or
+   somebody else wrote it. Without any git write:
    `git diff -- <fix paths> > /tmp/fix.patch`,
    `patch -R -p1 < /tmp/fix.patch`, run (must fail), `patch -p1 < /tmp/fix.patch`, run
    (must pass). Or run the test in a worktree of the base branch.
    Report both runs.
-4. Whether to test and at which level: `odoo-test-guideline` (skip, extend or add;
-   Python, HOOT or tour); check changed test files with `odoo-test-check` before
-   committing. Whatever the level, go through
-   the public flow (`action_confirm`, `button_validate`, a `Form`), not private
-   helpers. **(≤19.0)** `SingleTransactionCase` only for read-only tests sharing
-   an expensive setup: one test's writes leak into the next.
-   Reuse the test class and setup the module already has. Access behaviour
-   runs as the persona, never as superuser. One test per behaviour, with
-   only the setup that behaviour needs; repeated steps go in a named helper.
-   The test lives at the lowest layer that owns the code: an option added in
-   `web` is tested in `web`, not in the module that first used it.
+4. One test per behaviour, named after it (`test_<action>_keeps_<outcome>`, not
+   the ticket), with only the setup it needs. Go through the public flow
+   (`action_confirm`, `button_validate`, a `Form`), not private helpers, and
+   assert what the user sees. Access behaviour runs as the persona, never as
+   superuser. **(≤19.0)** `SingleTransactionCase` only for read-only tests
+   sharing an expensive setup: one test's writes leak into the next.
 5. Expected values are literals from the ticket (`120.0`), never the code's
    own formula (`qty * price_unit`): a tautological assert passes with the bug.
    Test data comes from the business case (`references/business-examples.md`)
@@ -115,15 +112,12 @@ values.
    parent in any hierarchy, several links where the fixture has one. When
    one rule lives in two places (a field domain and a compute, Python and
    JS), check both on the same data in one test so they cannot drift apart.
-6. Every way the value changes: for each compute, onchange, constraint or
-   domain you change, list what can change it: each `depends` path, each
-   field a user can still edit in that state (read the view; do not assume
-   a done record is locked), a related record changing underneath, and
-   create, write, copy and import. Pair them with the states that matter
-   (draft, done, closed). For a guard that freezes a value ("skip completed",
-   "keep a hand-picked subset"), check both directions: the change it must
-   block and the change it must still let through. Decide the expected
-   result per pair, then act on each case by this table, so the fix stays
+6. Only for a guard that freezes or filters a value, a stored compute or a
+   constraint: list what can change the value (`depends` paths, fields still
+   editable in that state, a related record, create, write, copy, import), and
+   for a guard check both directions: the change it must block and the change
+   it must still let through. Any other change needs only the reported flow
+   and its direct callers. Act on each case by this table, so the fix stays
    the size of the bug:
 
    | Case | Action |
