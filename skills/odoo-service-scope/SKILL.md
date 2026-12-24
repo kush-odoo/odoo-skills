@@ -66,7 +66,7 @@ The code changes; the scripts read it fresh. All are read-only, stdlib, and take
 | What the tests and tours say the flows are | `test_flows.py <scope or module> [--grep word] [--full]` |
 | Where bugs keep happening, by theme | `fix_patterns.py <scope> [--grep word] [--since "1 year ago"]` |
 | Is this guide still true on my branch | `drift_check.py [scopes/<guide>.md]` (names only) |
-| What landed since its "Verified on" date | `git -C <enterprise> log origin/master --since='<date> 00:00' --no-merges --format='%h %cs %s' -- 'planning*'` (patterns: table above): read the messages about your flow, skip `[I18N]` and `[CLN]` |
+| What landed since its "Verified on" date | `git -C <enterprise> log origin/<target> --since='<date> 00:00' --no-merges --format='%h %cs %s' -- 'planning*'` (patterns: table above): read the messages about your flow, skip `[I18N]` and `[CLN]` |
 
 Checkouts are found through `$ODOO_ENTERPRISE` and `$ODOO_SRC`, else `~/Workspace/{enterprise,odoo}` or
 `~/src/...`. When `drift_check.py` reports missing names, or one of those commits contradicts the guide, follow

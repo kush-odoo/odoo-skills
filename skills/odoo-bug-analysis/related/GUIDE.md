@@ -10,8 +10,7 @@ fields, models, roles, companies or flows.
 
 The user may fill any of: Module, Steps to Reproduce, Original Issue
 (traceback/screenshot), Root Cause, Technical Details (models, fields, methods,
-commits), Proposed Fix. Template placeholders like `[Module Name]` mean the
-section is empty. Work with what exists; do not stall asking for the rest.
+commits), Proposed Fix. Work with what exists; do not stall asking for the rest.
 If the root cause or fix is missing and the code is available (odoo repos,
 a commit/PR), read it, since grounded findings beat speculation. If neither is
 available, state the assumed root cause explicitly and lower confidence.

@@ -2,7 +2,6 @@
 
 IDs are stable. Tier: T0 local to the file, T1 module + manifest dependency closure, T2 repo-wide references,
 T3 needs policy input (supported browsers/versions). Paths are relative to the folder holding the `odoo/` and `enterprise/` checkouts; framework facts verified on master at build time (re-check before relying on them).
-Concrete master hits for each category live in `../EVIDENCE.md` (not loaded at runtime).
 
 `scripts/scan_scss_local.py <path-or-module>` runs the T0 categories (CSS-09, 10, 11, 12, 14, 15, 16).
 With `--roots <addons dirs>` it also runs CSS-01, 03, 05, 06, 07/08 as candidates with a `dynamic_suspect` flag

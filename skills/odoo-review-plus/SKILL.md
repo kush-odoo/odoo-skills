@@ -49,6 +49,16 @@ For shapes grep cannot see (an ORM call in a loop, an override without
 the changed files (`ast-grep/README.md` in this skill) and read
 each hit; a hit is a lead, not a finding.
 
+A diff outside an addon has its own questions:
+- `upgrade/migrations`: does it run on a database without the module or the
+  record, twice, and on millions of rows (SQL in batches, no ORM loop)? Is it
+  in the folder of the version that makes the change, and are xml ids, stored
+  filters, server actions and studio views that name the old field handled
+  (`util.rename_field`, `util.remove_field`)?
+- `odoo/orm`, `odoo/fields`, `odoo/tools`: every addon is a caller. Look for
+  overrides of the changed method in both repos, a changed query count, cache or
+  flush order, and a test next to the ORM's own (`test_base` on 20.0 and master, `test_orm` or `test_new_api` before).
+
 Ask of each change:
 
 1. **Simplest correct version?** Fewer lines, one code path, no
@@ -69,8 +79,8 @@ Ask of each change:
    `depends` paths that trigger needless recomputes, `sudo()` to dodge a
    rule instead of fixing access. Odoo sharp edges too: a domain built
    conditionally that can end up `[]` (matches every record); `0`/`0.0`
-   read as `False` (`if record.<numeric_field>:`); `get_param()` returns strings, so
-   `'False'` is truthy; `except Exception: pass` or a bare `return False`
+   read as `False` (`if record.<numeric_field>:`); **(≤19.0)** `get_param()`
+   returns strings, so `'False'` is truthy (**saas-19.1+:** `get_bool()`, `get_int()`, `get_str()`); `except Exception: pass` or a bare `return False`
    that hides a failed check. The same in JS: `x || def`, `x ? a : b` or
    `if (x)` where `0` or `""` is a valid value (use `??` or `!= null`); `?.`
    on something that can never be missing; using the return value of a
@@ -84,7 +94,7 @@ Ask of each change:
    (`user.resource_ids` instead of searching `resource.resource` by user),
    the record specification of the JS model. Before a workaround in an
    action context or a component, look for an existing widget or option
-   (`rg 'registry.category("fields").add'`) and for the view as the place to
+   (`rg -F 'registry.category("fields").add'`) and for the view as the place to
    set it. When the same check is needed by several callers, put it inside
    the function they all call, not at one call site.
    Logic belongs in the module that owns the concept: a

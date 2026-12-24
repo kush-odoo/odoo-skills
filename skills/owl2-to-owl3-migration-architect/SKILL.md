@@ -20,9 +20,10 @@ spec has to explain *why* each item moves, not only what to rename:
    `signal.Array/Object/Map/Set`, `proxy` (replaces implicit `useState` observation).
 2. **Typed, scoped plugins**: `Plugin`, `usePlugin`, `useConfig`, `Resource`,
    `Registry`, `Scope` (replaces services whose `start()` does ad-hoc boot work).
-3. **Narrowed, synchronous lifecycles**: `onWillUpdateProps` and `status()` are
+3. **Narrowed, synchronous lifecycles**: `status()` and `onRendered` are
    removed, `onPatched` only fires for the component's own DOM, `useEffect`
-   and `useOnChange` track dependencies automatically.
+   and `useOnChange` track dependencies automatically. `onWillUpdateProps` still
+   works, but is often no longer needed.
 4. **Explicit template and prop contracts**: `useProps()`, `signal.ref()`,
    explicit `this.` in XML, `t-out`, `t-call-slot`.
 

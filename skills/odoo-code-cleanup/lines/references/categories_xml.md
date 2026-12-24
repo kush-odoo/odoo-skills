@@ -3,7 +3,6 @@
 IDs are stable. Tier: T0 local to the file/element, T1 module + manifest dependency closure,
 T2 repo-wide references, T3 needs a policy input (current/minimum supported version).
 Paths are relative to the folder holding the `odoo/` and `enterprise/` checkouts. Framework facts below were verified on master at build time; re-check before relying on them.
-Concrete master hits for each category live in `../EVIDENCE.md` (not loaded at runtime).
 
 Run `scripts/scan_xml_local.py <path-or-module>` for the T0 categories (XML-01, 04, 06, 07, 08, 10, 12, 13).
 Everything else is a recipe. Findings of the scanner are candidates: apply **Verify** before reporting.

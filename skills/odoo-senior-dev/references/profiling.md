@@ -90,8 +90,9 @@ no-commit rule is `odoo-guidelines` (`guidelines/orm.md`). What is left:
 - Row locks in a request: keep them short. **19.0+:** prefer the ORM helpers
   (`records.lock_for_update()`, `records.try_lock_for_update(limit=)`,
   which use `SKIP LOCKED`); **17.0-18.0:** write `SELECT ... FOR NO KEY UPDATE
-  SKIP LOCKED` with `SQL()`. `NOWAIT` aborts the transaction on contention;
-  core uses it only for advisory locks (`ir_cron.py`).
+  SKIP LOCKED` with `SQL()`. `NOWAIT` aborts the transaction on contention:
+  core uses it where failing at once is the point (the next number in
+  `ir_sequence.py`, the order being paid in `website_sale`), not to skip a row.
 - Crons over a growing table: bounded batches plus the progress API
   (`references/version-deltas.md`, "Cron progress"). **18.0:**
   `_notify_progress(done=, remaining=)` only records progress: process one

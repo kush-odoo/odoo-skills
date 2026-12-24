@@ -54,12 +54,12 @@ from `master` alone gives wrong "fixed in" claims, so verify per branch.
    When the history search finds nothing but you know a good and a bad
    commit and have a test or shell script that shows the bug, bisect in a
    worktree, never in the user's checkout:
-   `git -C <repo> worktree add --detach ../bisect <bad>`,
+   `git -C <repo> worktree add --detach ../<repo>-bisect-<topic> <bad>`,
    then `git bisect start <bad> <good>` and `git bisect run` a script that
    runs the test (`--test-tags /<module>:<Class>.<test>`) on a throwaway DB
    and exits 125 when the module does not install at that commit. For a
    community/enterprise pair, bisect one repo and keep the other pinned.
-   Remove the worktree afterwards.
+   End with `git bisect reset`, then remove the worktree.
 6. **Per-branch matrix.** For each relevant branch (stable `N.0`, `saas-N.M`, `20.0`,
    `master`), check whether (a) faulty code present, (b) fix present. Use
    `git show "origin/${b}:<path>"` and `grep -F` on exact strings, or `git log
@@ -72,7 +72,7 @@ from `master` alone gives wrong "fixed in" claims, so verify per branch.
 - Use `grep -F` for code strings containing parentheses/dots.
 - `git branch -r --contains` can list hundreds of dev branches: filter with
   `grep -E '^  origin/(master|[0-9]+\.0|saas-[0-9]+\.[0-9]+)$'`.
-- Refs may be stale: run `git fetch -q origin` (or `./git-helper.sh fetch`) when the
+- Refs may be stale: run `git fetch -q origin` (or `./tools/git-helper.sh fetch`) when the
   answer hinges on a recent fix, and mention if you could not fetch.
 - A file missing on an old branch usually means it was moved, not that the bug is absent:
   `git grep -n '<symbol>' origin/${b} -- <module>`.

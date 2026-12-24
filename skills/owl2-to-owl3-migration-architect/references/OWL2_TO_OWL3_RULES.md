@@ -57,7 +57,9 @@
    - Owl 3: `useEffect(() => { const d = this.dep1(); ... });`
      No dependency array; signals/computeds read in the body are tracked.
 
-3. **`onWillUpdateProps` removal**
+3. **`onWillUpdateProps`: still there, rarely needed**
+   - It is exported on 20.0 and master, and core still calls it. Keep it for work that must
+     finish before the new props are rendered; code that only derives a value moves:
    - Owl 2: `onWillUpdateProps(async (nextProps) => { if (nextProps.id !== this.props.id) { ... } });`
    - Owl 3: use `props = useProps(...)` and read `this.props.id` inside
      `computed()`, `asyncComputed()` or `useEffect()`.

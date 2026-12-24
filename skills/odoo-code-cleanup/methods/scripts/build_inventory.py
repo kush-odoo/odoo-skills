@@ -428,8 +428,8 @@ def _find_assign(cls: ast.ClassDef, target_name: str) -> ast.Assign | None:
 
 # Matches: class Foo extends Bar { ... }  or  class Foo { ... }
 JS_CLASS_RE = re.compile(
-    r"(?P<export>export\s+(?:default\s+)?)?class\s+(?P<name>[A-Za-z_$][\w$]*)"
-    r"(?:\s+extends\s+(?P<base>[A-Za-z_$][\w$.<>, ]*?))?\s*{",
+    r"(?P<export>export\s+(?:default\s+)?)?\bclass(?:\s+(?P<name>(?!extends\b)[A-Za-z_$][\w$]*))?"
+    r"(?:\s+extends\s+(?P<base>[A-Za-z_$][^{};]*?))?\s*{",
     re.MULTILINE,
 )
 
@@ -468,59 +468,87 @@ JS_STATIC_PROPS_OBJ_RE = re.compile(
 
 # Method shapes found inside a class / patch body (brace-depth 1 relative to it).
 # Order matters: match the most specific forms first.
+_JS_NAME = r"#?(?P<name>[A-Za-z_$][\w$]*)"
+_JS_PARAMS = r"\((?:[^()]|\([^()]*\))*\)"  # with one level of brackets inside, as in `(done = () => {})`
 JS_METHOD_PATTERNS = [
-    ("getter", re.compile(r"^\s*get\s+(?P<name>[A-Za-z_$][\w$]*)\s*\(\s*\)\s*{")),
-    ("setter", re.compile(r"^\s*set\s+(?P<name>[A-Za-z_$][\w$]*)\s*\([^)]*\)\s*{")),
-    ("static_method", re.compile(r"^\s*static\s+(?P<name>[A-Za-z_$][\w$]*)\s*\([^)]*\)\s*{")),
-    ("method", re.compile(r"^\s*(?:async\s+)?(?P<name>[A-Za-z_$][\w$]*)\s*\([^)]*\)\s*{")),
-    ("arrow_field", re.compile(r"^\s*(?P<name>[A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>")),
+    ("getter", re.compile(rf"^\s*(?:static\s+)?get\s+{_JS_NAME}\s*\(\s*\)\s*{{")),
+    ("setter", re.compile(rf"^\s*(?:static\s+)?set\s+{_JS_NAME}\s*{_JS_PARAMS}\s*{{")),
+    ("static_method", re.compile(rf"^\s*static\s+(?:async\s+)?\*?\s*{_JS_NAME}\s*{_JS_PARAMS}\s*{{")),
+    ("method", re.compile(rf"^\s*(?:async\s+)?\*?\s*{_JS_NAME}\s*{_JS_PARAMS}\s*{{")),
+    ("arrow_field", re.compile(rf"^\s*(?:static\s+)?{_JS_NAME}\s*=\s*(?:async\s*)?(?:{_JS_PARAMS}|[A-Za-z_$][\w$]*)\s*=>")),
 ]
 
 # Keywords that look like a method head but aren't.
 JS_METHOD_BLACKLIST = {"if", "for", "while", "switch", "catch", "else", "do", "return", "function"}
 
 
+def _skip_literal(src: str, i: int) -> int:
+    """The index after the string, template, regex or comment that starts at i, or i when none does."""
+    c, n = src[i], len(src)
+    if src.startswith("//", i):
+        nl = src.find("\n", i)
+        return n if nl == -1 else nl
+    if src.startswith("/*", i):
+        end = src.find("*/", i + 2)
+        return n if end == -1 else end + 2
+    if c in "'\"`":
+        j = i + 1
+        while j < n and src[j] != c:
+            if c == "`" and src.startswith("${", j):
+                end = _find_matching_brace(src, j + 1)
+                j = n if end == -1 else end + 1
+            elif c != "`" and src[j] == "\n":
+                return i + 1  # no string after all, an apostrophe in a regex or in JSX
+            else:
+                j += 2 if src[j] == "\\" else 1
+        return j + 1
+    if c == "/" and re.search(r"(^|[(,=:\[!&|?{};+\n]|\breturn|=>)\s*$", src[max(0, i - 40):i]):
+        m = re.compile(r"/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/[a-z]*").match(src, i)
+        return m.end() if m else i + 1
+    return i
+
+
 def _find_matching_brace(src: str, open_pos: int) -> int:
     """Return the index of the `}` that matches the `{` at `open_pos`, or -1.
 
-    Skips braces inside single/double/backtick strings and // and /* ... */ comments.
+    Skips braces inside strings, templates, regexes and comments.
     """
     depth = 0
     i = open_pos
-    n = len(src)
-    while i < n:
-        c = src[i]
-        if c == "{":
-            depth += 1
-            i += 1
+    while i < len(src):
+        after = _skip_literal(src, i)
+        if after != i:
+            i = after
             continue
-        if c == "}":
+        if src[i] == "{":
+            depth += 1
+        elif src[i] == "}":
             depth -= 1
             if depth == 0:
                 return i
-            i += 1
-            continue
-        if c in ("'", '"', "`"):
-            quote = c
-            i += 1
-            while i < n and src[i] != quote:
-                if src[i] == "\\":
-                    i += 2
-                    continue
-                i += 1
-            i += 1
-            continue
-        if c == "/" and i + 1 < n:
-            if src[i + 1] == "/":
-                nl = src.find("\n", i)
-                i = n if nl == -1 else nl
-                continue
-            if src[i + 1] == "*":
-                end = src.find("*/", i + 2)
-                i = n if end == -1 else end + 2
-                continue
         i += 1
     return -1
+
+
+def _end_of_statement(src: str, i: int, end: int) -> int:
+    """The index after the class field, expression or unknown member at i: a `;`, a `,` or a line end
+    outside brackets, but not a line end before a line that goes on with `.`, `?`, `:`, `&&`, `||`..."""
+    depth = 0
+    while i < end:
+        after = _skip_literal(src, i)
+        if after != i:
+            i = after
+            continue
+        c = src[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif depth <= 0 and (c in ";," or c == "\n" and not re.match(r"\s*([.?:+*/%]|&&|\|\||=>)", src[i:i + 200])
+                             and not re.search(r"(=>?|[(,?:+&|])\s*$", src[max(0, i - 40):i])):
+            return i + 1
+        i += 1
+    return end
 
 
 def _line_of(src: str, pos: int) -> int:
@@ -528,89 +556,51 @@ def _line_of(src: str, pos: int) -> int:
 
 
 def _parse_members(body: str, body_offset: int, src: str) -> list[JsMethod]:
-    """Extract methods/getters from a class or patch body.
+    """Extract methods, getters and arrow functions from a class or patch body.
 
-    We iterate line by line at brace depth 1 relative to the body (the body itself
-    is depth 0 at its first `{`). This catches the common patterns without needing
-    a full JS parser.
+    Goes from member to member and jumps over each one's own body, so that what is inside a method
+    is never taken for a member. Catches the common patterns without a full JS parser.
     """
     members: list[JsMethod] = []
-    lines = body.splitlines(keepends=True)
-    depth = 0
-    pos = 0  # offset within body
-    in_block_comment = False
-    for line in lines:
-        stripped = line.lstrip()
-        # Skip single-line comment-only lines
-        if stripped.startswith("//"):
-            pos += len(line)
+    i, end = body_offset, body_offset + len(body)
+    while i < end:
+        if src[i].isspace() or src[i] in ";,":
+            i += 1
             continue
-        # Block comment tracking (approximate)
-        if in_block_comment:
-            end = line.find("*/")
-            if end == -1:
-                pos += len(line)
-                continue
-            line_rest = line[end + 2:]
-            in_block_comment = False
-            pos_after_comment = pos + end + 2
-            # we fall through to process the rest of the line
-            # by letting depth update from the whole line below.
-        if "/*" in line and "*/" not in line:
-            in_block_comment = True
-
-        if depth == 0:
-            # Try to match a member head on this line.
-            for kind, pat in JS_METHOD_PATTERNS:
-                m = pat.match(line)
-                if not m:
-                    continue
-                name = m.group("name")
-                if name in JS_METHOD_BLACKLIST:
-                    continue
-                abs_start = body_offset + pos + (len(line) - len(stripped))
-                # Find the method body `{` on this line or following.
-                brace_in_line = line.find("{", m.end() - 1)
-                if kind == "arrow_field":
-                    end_line = _line_of(src, abs_start)
-                    # arrow bodies can be expression or block; cheap approximation:
-                    m_end = body_offset + pos + len(line)
-                    calls_super = False
-                    members.append(JsMethod(
-                        name=name,
-                        line_start=_line_of(src, abs_start),
-                        line_end=_line_of(src, m_end - 1),
-                        kind=kind,
-                        calls_super=calls_super,
-                        framework_hook=_classify_js_hook(name),
-                    ))
-                    pos += len(line)
-                    continue
-                if brace_in_line == -1:
-                    pos += len(line)
-                    continue
-                abs_brace = body_offset + pos + brace_in_line
-                close = _find_matching_brace(src, abs_brace)
-                if close == -1:
-                    pos += len(line)
-                    continue
-                method_body = src[abs_brace + 1: close]
-                calls_super = re.search(
-                    rf"\bsuper\s*\.\s*{re.escape(name)}\s*\(", method_body
-                ) is not None
-                members.append(JsMethod(
-                    name=name,
-                    line_start=_line_of(src, abs_start),
-                    line_end=_line_of(src, close),
-                    kind=kind,
-                    calls_super=calls_super,
-                    framework_hook=_classify_js_hook(name),
-                ))
+        if src.startswith(("//", "/*"), i):
+            i = _skip_literal(src, i)
+            continue
+        head = src[i:min(end, i + 2000)]
+        for kind, pat in JS_METHOD_PATTERNS:
+            m = pat.match(head)
+            if m and m.group("name") not in JS_METHOD_BLACKLIST:
                 break
-        # Advance brace depth — but we only track depth at the top of body.
-        # (Nested braces inside methods are handled by _find_matching_brace above,
-        # so here we only advance past the member lines we just consumed.)
-        pos += len(line)
+        else:
+            i = max(i + 1, _end_of_statement(src, i, end))
+            continue
+        name, start = m.group("name"), i
+        if kind == "arrow_field":
+            after = i + m.end()
+            while after < end and src[after].isspace():
+                after += 1
+            brace = after if src.startswith("{", after) else -1
+            close = _find_matching_brace(src, brace) if brace != -1 else _end_of_statement(src, after, end) - 1
+        else:
+            brace = i + m.end() - 1
+            close = _find_matching_brace(src, brace)
+        if close == -1 or close >= end:  # not understood: go on with the next line
+            nl = src.find("\n", i)
+            i = end if nl == -1 else nl + 1
+            continue
+        members.append(JsMethod(
+            name=name,
+            line_start=_line_of(src, start),
+            line_end=_line_of(src, close),
+            kind=kind,
+            calls_super=re.search(rf"\bsuper\s*\.\s*{re.escape(name)}\s*\(", src[start:close]) is not None,
+            framework_hook=_classify_js_hook(name),
+        ))
+        i = close + 1
     return members
 
 
@@ -671,7 +661,7 @@ def _parse_js_file(src: str, rel: str, inventory: Inventory) -> None:
                 static_props.append(p.split(":", 1)[0].strip().strip('"\''))
         inventory.js_classes.append(JsClass(
             file=rel,
-            class_name=m.group("name"),
+            class_name=m.group("name") or "(unnamed)",
             line_start=_line_of(src, m.start()),
             line_end=_line_of(src, close),
             extends=(m.group("base") or "").strip() or None,

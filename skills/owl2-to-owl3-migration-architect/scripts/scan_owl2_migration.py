@@ -25,8 +25,41 @@ S_PROPS = "4. Props, DOM Refs (`signal.ref`), and QWeb Templates"
 SKIP_DIRS = {"node_modules", ".git", "__pycache__", "lib"}
 
 
+LIFECYCLE = {
+    "onWillUpdateProps": "`onWillUpdateProps` still works in Owl 3 → if it only derives a value: `useProps` + `computed`/`asyncComputed`/`useEffect`.",
+    "onWillRender": "`onWillRender` is only left in `@web/owl2/utils` → `computed`.",
+    "onRendered": "`onRendered` is removed → `onMounted`/`onPatched`, or `useEffect`.",
+    "status": "`status()` is removed → `Scope.isDestroyed()`.",
+}
+
+
+def _arguments(text: str, start: int) -> str:
+    """The text between the bracket at start and the one that closes it."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += (text[i] in "([{") - (text[i] in ")]}")
+        if not depth:
+            return text[start + 1:i]
+    return text[start + 1:]
+
+
+def _state(match) -> str:
+    return _analyze_state_object(match[1], _arguments(match.string, match.end() - 1))
+
+
+def _effect_with_dependencies(match) -> str | None:
+    if re.search(r",\s*\(\s*\)\s*=>\s*\[[^\[]*\]\s*,?\s*$", _arguments(match.string, match.end() - 1)):
+        return "Owl 2 `useEffect` dependency array → drop the second argument; Owl 3 tracks signals read in the body."
+    return None
+
+
 def _analyze_state_object(func_name: str, body: str) -> str:
-    keys = [k.split(":")[0].strip() for k in body.split(",") if k.strip()]
+    body = re.sub(r"//.*", "", body)
+    flat = body
+    while (inner := re.sub(r"\([^()\[\]{}]*\)|\[[^()\[\]{}]*\]|\{[^()\[\]{}]*\}", "", flat)) != flat:
+        flat = inner  # only the commas between the keys of the object itself count
+    keys = [k.split(":")[0].strip() for k in flat.split(",") if k.strip()]
+    body = " ".join(body.split()).rstrip(",")
     if len(keys) == 1:
         return f"single-key `{func_name}({{{body.strip()}}})` → `signal(...)` (or `computed` if derived)."
     if len(keys) == 2:
@@ -47,12 +80,12 @@ JS_RULES = [
     ),
     (
         S_STATE,
-        re.compile(r"""\b(useState|proxy)\(\s*\{([^{}]*)\}\s*\)"""),
-        lambda m: _analyze_state_object(m.group(1), m.group(2)),
+        re.compile(r"""\b(useState|proxy)\(\s*\{"""),
+        _state,
     ),
     (
         S_STATE,
-        re.compile(r"""^\s*get\s+([A-Za-z0-9_]+)\s*\(\s*\)\s*\{"""),
+        re.compile(r"""^[ \t]*get\s+([A-Za-z0-9_]+)\s*\(\s*\)\s*\{""", re.MULTILINE),
         lambda m: f"`{m.group(1)}` getter → consider cached `computed(() => ...)` if it derives reactive UI state.",
     ),
     (
@@ -64,12 +97,12 @@ JS_RULES = [
         S_LIFECYCLE,
         # (?<![\w.]) avoids matching obj.status( or fooStatus(
         re.compile(r"""(?<![\w.])(onWillUpdateProps|onWillRender|onRendered|status)\s*\("""),
-        lambda m: f"Removed Owl 2 `{m.group(1)}` → `onWillUpdateProps`: `useProps` + `computed`/`asyncComputed`/`useEffect`; `onWillRender`: `computed`; `status()`: `Scope.isDestroyed()`.",
+        lambda m: LIFECYCLE[m.group(1)],
     ),
     (
         S_LIFECYCLE,
-        re.compile(r"""\buseEffect\s*\(.*,\s*\(\s*\)\s*=>\s*\["""),
-        lambda _: "Owl 2 `useEffect` dependency array → drop the second argument; Owl 3 tracks signals read in the body.",
+        re.compile(r"""\buseEffect\s*\("""),
+        _effect_with_dependencies,
     ),
     (
         S_PROPS,
@@ -103,12 +136,15 @@ XML_RULES = [
 
 
 def scan_file(fpath: Path, rel_path: Path, rules, results) -> None:
-    lines = fpath.read_text(encoding="utf-8", errors="ignore").splitlines()
-    for line_no, line in enumerate(lines, start=1):
-        for scope, regex, formatter in rules:
-            match = regex.search(line)
-            if match:
-                results[scope].append(f"- `{rel_path}:{line_no}` — {formatter(match)}")
+    # The whole text, not line by line: a call is often written over several lines.
+    text = fpath.read_text(encoding="utf-8", errors="ignore")
+    for scope, regex, formatter in rules:
+        hits = {}
+        for match in regex.finditer(text):
+            advice = formatter(match)
+            if advice:
+                hits.setdefault(text.count("\n", 0, match.start()) + 1, advice)
+        results[scope] += [f"- `{rel_path}:{line}` — {advice}" for line, advice in hits.items()]
 
 
 def scan_module(root_path: Path) -> dict:
@@ -133,11 +169,11 @@ def format_markdown_report(module_name: str, results: dict) -> str:
         "don't hesitate to add some points in this task so we know what we have done in this task.\n",
         "> Draft produced by a regex scanner: verify each hit in context before keeping it.\n",
     ]
-    if not results:
+    if not any(results.values()):
         out.append("No legacy Owl 2 or transitional proxy patterns detected.")
         return "\n".join(out)
 
-    for scope in sorted(results):
+    for scope in sorted(scope for scope, hits in results.items() if hits):
         out.append(f"## {scope}")
         out.extend(results[scope])
         out.append("")

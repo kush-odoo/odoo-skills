@@ -89,4 +89,4 @@ Do not call a line redundant until you have excluded these:
   repo-wide count of file-local constants is mostly noise (`const.py` files
   are used as `const.X` elsewhere).
 - Test code that still uses a thing does not make it live; list those tests
-  and report **Test-Only** consumption separately, as the dead-code skill does.
+  and report **Test-Only** consumption separately, as the methods mode does.

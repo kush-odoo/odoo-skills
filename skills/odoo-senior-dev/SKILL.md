@@ -68,9 +68,9 @@ which level is `odoo-test-guideline`; `odoo-test-check` checks the result.
    fail. One test, its code, then the next.
 3. Revert check, only when the test was written or changed after the fix, or
    somebody else wrote it. Without any git write:
-   `git diff -- <fix paths> > /tmp/fix.patch`,
-   `patch -R -p1 < /tmp/fix.patch`, run (must fail), `patch -p1 < /tmp/fix.patch`, run
-   (must pass). Or run the test in a worktree of the base branch.
+   `git diff -- <fix paths> > <patch>` (say `/tmp/fix.patch`),
+   then from the repo root `patch -R -p1 < <patch>`, run (must fail),
+   `patch -p1 < <patch>`, run (must pass). Or run the test in a worktree of the base branch.
    Report both runs.
 4. One test per behaviour, named after it (`test_<action>_keeps_<outcome>`, not
    the ticket), with only the setup it needs. Go through the public flow
@@ -193,5 +193,13 @@ will look for it:
 2. PR description: the longer reasoning, benchmarks, open questions.
 3. Task lognote: the functional decision and who took it.
 4. Code comment only for a gotcha the code cannot show (`odoo-review-plus` #8).
+   Before each commit, and in every branch review, read every comment the diff
+   adds, with the code right below it
+   (`git diff origin/<target> | grep -nE '^\+\s*(#|//)'`, plus new docstrings).
+   Remove it if it does not describe that code, or repeats what the code or a
+   nearby comment says. When classes or tests are merged or moved, do not turn
+   the old class docstring into a floating comment: drop it, or put it in the
+   one test it explains. Check too that a moved test fits its new class's topic,
+   not only its setup.
 5. In the same commit as a behaviour change: update `help=`, docstrings and
    test names that describe the old behaviour.

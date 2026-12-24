@@ -47,5 +47,4 @@ Paths inside a mode's `references/` files are relative to that mode's folder.
 - Read `lines/references/false_positives.md` before reporting any line
   finding.
 
-`methods/AUTHORING.md` and `lines/EVIDENCE.md` are for maintaining the
-scripts; an audit does not need them.
+`methods/AUTHORING.md` is for maintaining the scripts; an audit does not need it.

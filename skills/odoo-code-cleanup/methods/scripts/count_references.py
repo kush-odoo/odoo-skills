@@ -53,8 +53,8 @@ GLOBS = ["-g", "*.py", "-g", "*.js", "-g", "*.xml",
          "-g", "!**/static/lib/**", "-g", "!**/static/description/**",
          "-g", "!**/doc/**"]
 TOKEN = re.compile(r"[A-Za-z_$][\w$]*")
-JS_DEF_PRE = re.compile(r"^\s*(async\s+|get\s+|set\s+|static\s+)*$")
-JS_DEF_POST = re.compile(r"\([^)]*\)\s*\{")
+JS_DEF_PRE = re.compile(r"^\s*(async\s+|get\s+|set\s+|static\s+)*[*#]?$")
+JS_DEF_POST = re.compile(r"\((?:[^()]|\([^()]*\))*\)\s*\{|=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>")
 SUPER_PRE = re.compile(r"super(\(\))?\.\s*$")
 COMMENT = ("#", "//", "<!--", "/*")
 
@@ -95,9 +95,11 @@ def scan(names: set[str], paths: list[pathlib.Path]):
         fh.write("\n".join(sorted(names)))
     out = subprocess.run(
         ["rg", "-w", "-F", "-f", fh.name, "-n", "--no-heading", *GLOBS, *map(str, paths)],
-        capture_output=True, text=True).stdout
+        capture_output=True, text=True)
     pathlib.Path(fh.name).unlink()
-    for line in out.splitlines():
+    if out.returncode > 1:  # 1 only means that nothing was found
+        sys.exit(f"rg failed, so the counts would be wrong: {out.stderr.strip()[:500]}")
+    for line in out.stdout.splitlines():
         m = re.match(r"(.+?):(\d+):(.*)", line)
         if not m:
             continue
@@ -132,6 +134,8 @@ def main() -> int:
 
     modules = [pathlib.Path(m).resolve() for m in args.modules]
     roots = [pathlib.Path(r).resolve() for r in args.roots]
+    if missing := [str(p) for p in modules + roots if not p.is_dir()]:
+        sys.exit(f"no such folder: {', '.join(missing)}")
     if args.with_dependents:
         modules = find_dependents(modules, roots)
 

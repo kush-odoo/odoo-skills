@@ -97,8 +97,6 @@ only for a full audit of that file type, and only once per session.
 - `lines/references/false_positives.md`: **always**, before reporting any finding.
 - `lines/references/classification_and_output.md`: when assigning confidence and
   writing the report.
-- `lines/EVIDENCE.md`: build-time hits and scanner precision. Not needed for an
-  audit; read it only when changing a scanner or a category.
 
 ## Accuracy principles
 

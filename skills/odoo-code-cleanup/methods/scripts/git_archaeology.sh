@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run `git log -S <symbol>` for a short list of methods and print, per symbol,
-# the newest commit whose diff touched that identifier anywhere.
+# the newest commit that removed that identifier from a line, in any file.
 #
 # Intended use: the dead-code workflow invokes this ONLY for methods that
 # ended as `Unused` or `Test-Only` (no production reference, no framework
@@ -38,19 +38,28 @@ fi
 # need deeper history.
 SINCE="${SINCE:-3 years ago}"
 
+# Lines of the commit that hold the symbol, removed minus added.
+net_removed() {
+    git -C "$repo" show --format= -U0 "$1" -S"$2" 2>/dev/null \
+        | awk -v s="$2" 'index($0, s) && !/^(---|\+\+\+) / { if (/^-/) n++; else if (/^\+/) n-- } END { print n + 0 }'
+}
+
 for sym in "$@"; do
-    # -S picks commits whose diff changes the NUMBER of occurrences of <sym>.
-    # `--diff-filter=D` biases toward the commit that removed a call site.
-    line=$(git -C "$repo" log --since="$SINCE" -S"$sym" --diff-filter=D \
-           --format='%h %s' -n 1 2>/dev/null || true)
-    if [[ -z "$line" ]]; then
-        # Fall back to the newest commit that touched the identifier at all.
-        line=$(git -C "$repo" log --since="$SINCE" -S"$sym" \
-               --format='%h %s' -n 1 2>/dev/null || true)
-    fi
-    if [[ -z "$line" ]]; then
-        printf '%s (no git history hit within SINCE=%s)\n' "$sym" "$SINCE"
+    # -S picks commits that change the NUMBER of occurrences of <sym>; the newest one that
+    # lowers it removed the last call (or moved it: read the diff).
+    newest="" found=""
+    while read -r sha subject; do
+        newest="${newest:-$sha $subject}"
+        if (( $(net_removed "$sha" "$sym") > 0 )); then
+            found="$sha $subject"
+            break
+        fi
+    done < <(git -C "$repo" log --since="$SINCE" -S"$sym" --format='%h %s' -n 15 2>/dev/null || true)
+    if [[ -n "$found" ]]; then
+        printf '%s %s\n' "$sym" "$found"
+    elif [[ -n "$newest" ]]; then
+        printf '%s %s (added or moved it; no removal found)\n' "$sym" "$newest"
     else
-        printf '%s %s\n' "$sym" "$line"
+        printf '%s (no git history hit within SINCE=%s)\n' "$sym" "$SINCE"
     fi
 done
