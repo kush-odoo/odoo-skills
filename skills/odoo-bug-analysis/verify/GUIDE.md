@@ -72,7 +72,7 @@ from `master` alone gives wrong "fixed in" claims, so verify per branch.
 - Use `grep -F` for code strings containing parentheses/dots.
 - `git branch -r --contains` can list hundreds of dev branches: filter with
   `grep -E '^  origin/(master|[0-9]+\.0|saas-[0-9]+\.[0-9]+)$'`.
-- Refs may be stale: run `git fetch -q origin` (or `./tools/git-helper.sh fetch`) when the
+- Refs may be stale: run `git fetch -q origin` when the
   answer hinges on a recent fix, and mention if you could not fetch.
 - A file missing on an old branch usually means it was moved, not that the bug is absent:
   `git grep -n '<symbol>' origin/${b} -- <module>`.
